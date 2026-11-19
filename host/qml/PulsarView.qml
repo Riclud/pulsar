@@ -4910,9 +4910,11 @@ ApplicationWindow {
             }
         } else if (node.type === "image") {
             const boxed = props.width !== undefined && props.height !== undefined;
+            const fills = props.fillWidth === true || props.fill === true;
 
             // Only with a known size: an image of unknown size would shift the layout when it arrives.
-            item.asynchronous = boxed;
+            // A height with a filled width is known too, and gallery tiles are exactly that.
+            item.asynchronous = boxed || (fills && props.height !== undefined);
 
             if (boxed) {
                 const side = Math.ceil(Math.max(props.width, props.height) * view.screen.devicePixelRatio * 2);

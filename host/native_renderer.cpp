@@ -2244,8 +2244,11 @@ void NativeRenderer::applyImage(Node &node)
     QQuickItem *item = node.item;
     const QJsonObject &props = node.props;
     const bool boxed = props.contains(QLatin1String("width")) && props.contains(QLatin1String("height"));
+    const bool fills = props.value(QLatin1String("fillWidth")).toBool() || props.value(QLatin1String("fill")).toBool();
 
-    item->setProperty("asynchronous", boxed);
+    // A height and a filled width also fix the box, so loading off the GUI thread cannot shift the layout;
+    // gallery tiles are such images, and reading each from a slow disk on the GUI thread made scrolls stall.
+    item->setProperty("asynchronous", boxed || (fills && props.contains(QLatin1String("height"))));
 
     if (boxed) {
         const auto *window = qobject_cast<QQuickWindow *>(root_.data());
