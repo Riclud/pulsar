@@ -77,6 +77,7 @@ export {
 } from "./ui.ts"
 export type {
   A11yRole,
+  ClickEvent,
   DragOptions,
   DragRelease,
   MotionState,

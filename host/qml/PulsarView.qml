@@ -1993,12 +1993,37 @@ ApplicationWindow {
         }
     }
 
+    property string lastClickPath: ""
+    property real lastClickAT: 0
+
+    function clickDetails(path) {
+        const mods = view.nativeRenderer ? view.nativeRenderer.keyboardModifiers() : 0;
+        const now = Date.now();
+        const double = path === view.lastClickPath && now - view.lastClickAT < Application.styleHints.mouseDoubleClickInterval;
+
+        // A third quick click starts a new pair instead of counting as another double.
+        view.lastClickPath = double ? "" : path;
+        view.lastClickAT = now;
+
+        return {
+            ctrl: (mods & Qt.ControlModifier) !== 0,
+            shift: (mods & Qt.ShiftModifier) !== 0,
+            alt: (mods & Qt.AltModifier) !== 0,
+            meta: (mods & Qt.MetaModifier) !== 0,
+            double: double
+        };
+    }
+
     function emitEvent(node, event, value) {
         if (!node)
             return;
 
         if (event === "click")
             Qt.inputMethod.commit();
+
+        // A click tells which modifiers were held and whether it ends a double click, for selection.
+        if (event === "click" && value === undefined)
+            value = clickDetails(node.path);
 
         const payload = {
             target: typeof PulsarWindowLabel !== "undefined" ? PulsarWindowLabel : "main",

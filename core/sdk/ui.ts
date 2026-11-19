@@ -137,6 +137,32 @@ export interface DragRelease {
   distance: number
 }
 
+/** What a click carries: the modifiers held and whether it ends a double click. */
+export interface ClickEvent {
+  ctrl: boolean
+  shift: boolean
+  alt: boolean
+  meta: boolean
+  double: boolean
+}
+
+const NO_MODIFIERS: ClickEvent = { ctrl: false, shift: false, alt: false, meta: false, double: false }
+
+/** The click as the host reported it, or a plain click when it came without details (tests, older hosts). */
+export const clickEvent = (value: unknown): ClickEvent => {
+  if (typeof value !== "object" || value === null) return NO_MODIFIERS
+
+  const own = value as Partial<ClickEvent>
+
+  return {
+    ctrl: own.ctrl === true,
+    shift: own.shift === true,
+    alt: own.alt === true,
+    meta: own.meta === true,
+    double: own.double === true,
+  }
+}
+
 export interface DragOptions {
   axis: "x" | "y"
   threshold?: number
@@ -268,7 +294,7 @@ export interface SurfaceOptions {
   gradient?: GradientOptions
   elevation?: number
   shadowColor?: ColorValue
-  onClick?: () => void
+  onClick?: (event: ClickEvent) => void
   onLongPress?: () => void
 }
 
@@ -426,7 +452,7 @@ export interface CardOptions extends CommonOptions, PaddingOptions {
   gradient?: GradientOptions
   elevation?: number
   shadowColor?: ColorValue
-  onClick?: () => void
+  onClick?: (event: ClickEvent) => void
   onLongPress?: () => void
 }
 
@@ -471,7 +497,7 @@ export interface ImageOptions extends CommonOptions {
   src: string
   /** `contain` keeps the whole picture, `cover` fills and crops, `stretch` (the default) distorts. */
   fillMode?: "contain" | "cover" | "stretch" | "PreserveAspectFit" | "PreserveAspectCrop" | "Stretch" | "Tile" | "Pad"
-  onClick?: () => void
+  onClick?: (event: ClickEvent) => void
   onLongPress?: () => void
 }
 
@@ -541,7 +567,7 @@ export interface ButtonOptions extends CommonOptions {
   shadowColor?: ColorValue
   expand?: boolean
   enabled?: boolean
-  onClick?: () => void
+  onClick?: (event: ClickEvent) => void
   onLongPress?: () => void
 }
 
@@ -558,7 +584,7 @@ export interface IconButtonOptions extends CommonOptions {
   size?: number
   badge?: number | "dot"
   badgeColor?: ColorValue
-  onClick?: () => void
+  onClick?: (event: ClickEvent) => void
 }
 
 export type KeyboardType = "text" | "email" | "number" | "decimal" | "phone" | "url" | "search"
@@ -719,7 +745,7 @@ export interface FabOptions extends CommonOptions {
   shadowColor?: ColorValue
   placement?: "bottom-end" | "inline"
   enabled?: boolean
-  onClick?: () => void
+  onClick?: (event: ClickEvent) => void
 }
 
 export interface ToolbarOptions extends CommonOptions {
@@ -748,7 +774,7 @@ export interface ChipOptions extends CommonOptions {
   textColor?: ColorValue
   selected?: boolean
   selectedColor?: ColorValue
-  onClick?: () => void
+  onClick?: (event: ClickEvent) => void
   onRemove?: () => void
   onLongPress?: () => void
 }
@@ -1216,7 +1242,7 @@ const hookedNode = <P extends object>(
   return { id: nextId++, type: "neon", props: neonProps, children: [node] }
 }
 
-const withLongPress = <P extends { onClick?: () => void; onLongPress?: () => void }>(
+const withLongPress = <P extends { onClick?: (event: ClickEvent) => void; onLongPress?: () => void }>(
   type: UiNodeType,
   options: P,
   children: UiChild[] = [],
@@ -1229,7 +1255,7 @@ const withLongPress = <P extends { onClick?: () => void; onLongPress?: () => voi
 
   if (onClick) {
     events.push("click")
-    callbacks.click = () => onClick()
+    callbacks.click = (value) => onClick(clickEvent(value))
   }
 
   if (onLongPress) {
@@ -1678,7 +1704,7 @@ export const button = (label: string, options: ButtonOptions = {}): UiNode => {
 
   if (onClick) {
     events.push("click")
-    callbacks.click = () => onClick()
+    callbacks.click = (value) => onClick(clickEvent(value))
   }
 
   if (onLongPress) {
@@ -1694,7 +1720,7 @@ export const iconButton = (name: string, options: IconButtonOptions = {}): UiNod
 
   if (!onClick) return makeNode("iconButton", { name, ...props })
 
-  return makeNode("iconButton", { name, ...props }, [], ["click"], { click: () => onClick() })
+  return makeNode("iconButton", { name, ...props }, [], ["click"], { click: (value) => onClick(clickEvent(value)) })
 }
 
 export const chip = (label: string, options: ChipOptions = {}): UiNode => {
@@ -1704,7 +1730,7 @@ export const chip = (label: string, options: ChipOptions = {}): UiNode => {
 
   if (onClick) {
     events.push("click")
-    callbacks.click = () => onClick()
+    callbacks.click = (value) => onClick(clickEvent(value))
   }
 
   if (onRemove) {
@@ -2014,7 +2040,7 @@ export const fab = (options: FabOptions): UiNode => {
 
   if (!onClick) return makeNode("fab", props)
 
-  return makeNode("fab", props, [], ["click"], { click: () => onClick() })
+  return makeNode("fab", props, [], ["click"], { click: (value) => onClick(clickEvent(value)) })
 }
 
 export const toolbar = (options: ToolbarOptions = {}, ...children: UiChild[]): UiNode => {

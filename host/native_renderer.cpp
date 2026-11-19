@@ -3034,6 +3034,11 @@ NativeRenderer::Node *NativeRenderer::controlNode(QObject *item) const
     return item ? index_.value(item->property("pulsarPath").toString()) : nullptr;
 }
 
+int NativeRenderer::keyboardModifiers() const
+{
+    return int(QGuiApplication::queryKeyboardModifiers());
+}
+
 void NativeRenderer::emitControl(const Node &node, const QString &event, const QVariant &value)
 {
     const bool listens = node.json.value(QLatin1String("events")).toArray().contains(event);

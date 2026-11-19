@@ -174,6 +174,8 @@ public:
 
     Q_INVOKABLE QObject *itemAt(const QString &path) const;
     Q_INVOKABLE void commit();
+    /** The keyboard modifiers held now, for the details of a click. */
+    Q_INVOKABLE int keyboardModifiers() const;
 
     /** Lists stop reacting to hover while they scroll; QML tells the handlers that C++ made. */
     Q_INVOKABLE void setHoverEnabled(bool enabled);
