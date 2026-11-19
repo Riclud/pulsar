@@ -38,7 +38,7 @@ const apply = (tree: Sent[], patch: UiPatch) => {
   at.list[at.index] = node
 }
 
-// Ark switches screens this way: different components, no keys, each with its own state and the same root type.
+// ARK switches screens this way: different components, no keys, each with its own state and the same root type.
 test("swapping unkeyed screens with the same root type leaves nothing of the previous screen", async () => {
   const section = signal<"import" | "library" | "duplicates">("import")
 
