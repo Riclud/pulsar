@@ -5,7 +5,7 @@
  * and every node in it must have an item. The SDK fuzzer covers the diff; this one covers how the host
  * applies it.
  *
- * Usage: bun scripts/host-fuzz.ts [--seeds N] [--first S] [--steps N]
+ * Usage: bun scripts/host-fuzz.ts [--seeds N] [--first S] [--steps N] [--reload] [--transition fade|snapshot]
  */
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
@@ -29,6 +29,17 @@ const flag = (name: string, fallback: number) => {
 const SEEDS = flag("--seeds", 12)
 const FIRST = flag("--first", 1)
 const STEPS = flag("--steps", 20)
+
+// --reload restarts the JS runtime now and then, as an edit does under `pulsar dev`.
+const RELOAD = process.argv.includes("--reload")
+const RELOAD_EVERY_MS = 1700
+
+// --transition fade|snapshot keeps the screen transitions an app has by default instead of turning them off.
+const TRANSITION = (() => {
+  const at = process.argv.indexOf("--transition")
+
+  return at >= 0 ? process.argv[at + 1]! : "none"
+})()
 
 // Long enough for a patch to land and be read a few times before the next one.
 const STEP_MS = 350
@@ -174,10 +185,19 @@ const problemsOf = (seed: number, log: string, replies: DriveSession["replies"],
   for (const line of unknown) problems.add(`host: ${line.trim()}`)
 
   const reads = replies
-    .filter((reply) => reply.ok)
+    .filter((reply) => reply.ok && Array.isArray(reply.value))
     .flatMap((reply) => checkRead(seed, reply.value as HostNode[], expected))
 
   for (const problem of reads) problems.add(problem)
+
+  // PULSAR_FUZZ_TRACE=1 shows the step each read saw; with --reload it drops back to 0 after a restart.
+  if (process.env.PULSAR_FUZZ_TRACE) {
+    const steps = replies
+      .filter((reply) => Array.isArray(reply.value))
+      .map((reply) => stepOf(reply.value as HostNode[]))
+
+    console.log(`seed ${seed} steps ${steps.join(" ")}`)
+  }
 
   return [...problems]
 }
@@ -194,6 +214,10 @@ const runSeed = async (seed: number): Promise<Outcome> => {
   const reads: DriveStep[] = []
 
   for (let at = START_MS; at < total; at += READ_EVERY_MS) reads.push({ at, cmd: { cmd: "tree", geometry: true } })
+
+  if (RELOAD)
+    for (let at = START_MS + RELOAD_EVERY_MS; at < total; at += RELOAD_EVERY_MS)
+      reads.push({ at, cmd: { cmd: "reload" } })
 
   const drive = startDrive(reads)
   const expected = expectedTrees(seed)
@@ -218,7 +242,7 @@ const runSeed = async (seed: number): Promise<Outcome> => {
         ...process.env,
         PULSAR_APP: dir,
         PULSAR_DEV_URL: drive.url,
-        PULSAR_TRANSITION: "none",
+        PULSAR_TRANSITION: TRANSITION,
         QT_QPA_PLATFORM: "offscreen",
         QT_QUICK_BACKEND: "software",
         AUTO_QUIT_MS: String(total + 800),
