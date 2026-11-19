@@ -1,0 +1,4 @@
+column [0,0 1000×700]  /0
+  text "Under the sheet" [0,0 115×21]  /0/0
+  sheet "Sheet" [0,0 1000×700]  /0/1
+    text "Wide sheet body" [236,74 528×21]  /0/1/0

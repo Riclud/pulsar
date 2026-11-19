@@ -19,7 +19,7 @@ type Rule = {
   run: readonly SuiteName[]
 }
 
-const NATIVE: readonly SuiteName[] = ["embedded", "embedded-qml", "regressions", "error-overlay", "smoke"]
+const NATIVE: readonly SuiteName[] = ["embedded", "embedded-qml", "regressions", "error-overlay", "layout", "smoke"]
 
 const RULES: readonly Rule[] = [
   {
@@ -31,7 +31,7 @@ const RULES: readonly Rule[] = [
   {
     why: "SDK code that builds the UI tree: unit, plus the QML renderer checks",
     match: /^core\/sdk\/(ui|jsx|jsx-runtime|jsx-dev-runtime|reactive|nav|theme|themes|responsive)([./]|$)/,
-    run: ["unit", "regressions", "embedded-qml"],
+    run: ["unit", "regressions", "embedded-qml", "layout"],
   },
   { why: "SDK: unit tests", match: /^core\/sdk\//, run: ["unit"] },
   {
@@ -51,6 +51,7 @@ const RULES: readonly Rule[] = [
     run: NATIVE,
   },
   { why: "regression fixtures", match: /^tests\/embedded\/regressions\//, run: ["regressions"] },
+  { why: "layout fixtures and snapshots", match: /^tests\/layout\//, run: ["layout"] },
   { why: "embedded QML fixture", match: /^tests\/embedded\/qml\//, run: ["embedded-qml"] },
   { why: "error overlay fixture", match: /^tests\/embedded\/error\//, run: ["error-overlay"] },
   { why: "embedded fixture", match: /^tests\/embedded\/run\.ts$/, run: ["embedded"] },
@@ -67,6 +68,7 @@ const RULES: readonly Rule[] = [
   { why: "suite script", match: /^scripts\/embedded-qml\.ts$/, run: ["embedded-qml"] },
   { why: "suite script", match: /^scripts\/embedded-regressions\.ts$/, run: ["regressions"] },
   { why: "suite script", match: /^scripts\/error-overlay\.ts$/, run: ["error-overlay"] },
+  { why: "suite script", match: /^scripts\/layout-snapshots\.ts$/, run: ["layout"] },
   { why: "suite script", match: /^scripts\/smoke\.ts$/, run: ["smoke"] },
   {
     why: "formatting and release scripts: not covered by a suite",
