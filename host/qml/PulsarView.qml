@@ -4294,6 +4294,8 @@ ApplicationWindow {
             for (let k = 0; k < kids.length; k++)
                 order[kids[k].path] = k;
 
+            item.builtRows = kids.length;
+
             const rowItems = item.rows.children;
 
             for (let i = 0; i < rowItems.length; i++) {
