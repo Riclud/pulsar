@@ -52,12 +52,16 @@ void Shortcuts::set(const QJsonArray &shortcuts)
         qInfo().noquote() << "PulsarView shortcuts" << entries_.size();
 }
 
-// A bare key goes to the field being typed in; a shortcut with Ctrl, Alt or Meta, or a function key, does not.
+// A bare key goes to the field being typed in, and so do the editing keys every field has (select all, copy,
+// cut, paste, undo, redo); other shortcuts with Ctrl, Alt or Meta, and function keys, do not.
 bool Shortcuts::typingInto(QWindow *window, const QKeyEvent *event) const
 {
     const int key = event->key();
+    const Qt::KeyboardModifiers mods = event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+    const bool editing = (mods == Qt::ControlModifier)
+        && (key == Qt::Key_A || key == Qt::Key_C || key == Qt::Key_V || key == Qt::Key_X || key == Qt::Key_Z || key == Qt::Key_Y);
 
-    if (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))
+    if (mods && !editing)
         return false;
 
     if ((key >= Qt::Key_F1 && key <= Qt::Key_F35) || key == Qt::Key_Escape)
