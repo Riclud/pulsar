@@ -7,6 +7,7 @@
  *   // window: 800x600          window size (default 640x480)
  *   // expect-shown: A, B       nodes with these labels must be on screen, at least in part
  *   // expect-box: A width>=700; B x<300   bounds on a node's box (x, y, width, height; < <= > >= =)
+ *   // wheel: A 600; B 120        turn the wheel over these nodes before the read (positive dy scrolls down)
  *   // known-bug: what is wrong a failure is reported but does not fail the run; a pass asks to drop the line
  *
  * `--update` rewrites the snapshots; a name argument runs one fixture.
@@ -36,6 +37,7 @@ type Fixture = {
   readonly height: number
   readonly expectShown: readonly string[]
   readonly expectBox: readonly BoxRule[]
+  readonly wheel: readonly { readonly label: string; readonly dy: number }[]
   readonly knownBug: string | null
 }
 
@@ -98,6 +100,11 @@ const readFixture = (file: string): Fixture => {
           .filter(Boolean)
       : [],
     expectBox: parseRules(directive(source, "expect-box")),
+    wheel: (directive(source, "wheel") ?? "")
+      .split(";")
+      .map((part) => part.trim().match(/^(.+?)\s+(-?\d+)$/))
+      .filter((match) => match !== null)
+      .map((match) => ({ label: match[1]!, dy: Number(match[2]) })),
     knownBug: directive(source, "known-bug"),
   }
 }
@@ -108,7 +115,13 @@ const flatten = (nodes: readonly LayoutNode[]): LayoutNode[] => {
 
 const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; log: string }> => {
   const dir = mkdtempSync(join(tmpdir(), "pulsar-layout-"))
-  const drive = startDrive([{ at: READ_AT_MS, cmd: { cmd: "tree", geometry: true } }])
+  // Wheel turns land before the read, with time for the scroll's spring to settle.
+  const turns = fixture.wheel.map((turn, index) => ({
+    at: 700 + index * 80,
+    cmd: { cmd: "wheel", text: turn.label, dy: turn.dy },
+  }))
+  const readAt = turns.length ? READ_AT_MS + 600 : READ_AT_MS
+  const drive = startDrive([...turns, { at: readAt, cmd: { cmd: "tree", geometry: true } }])
 
   try {
     writeFileSync(join(dir, "main.ts"), `import ${JSON.stringify(fixture.file)}\n`)
@@ -133,7 +146,7 @@ const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; l
         PULSAR_TRANSITION: "none",
         QT_QPA_PLATFORM: "offscreen",
         QT_QUICK_BACKEND: "software",
-        AUTO_QUIT_MS: String(READ_AT_MS + 1300),
+        AUTO_QUIT_MS: String(readAt + 1300),
         XDG_DATA_HOME: join(dir, "data"),
         XDG_CONFIG_HOME: join(dir, "config"),
         XDG_CACHE_HOME: join(dir, "cache"),
@@ -151,7 +164,7 @@ const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; l
 
     clearTimeout(timer)
 
-    const reply = drive.replies.find((r) => r.ok)
+    const reply = drive.replies.find((r) => r.ok && Array.isArray(r.value))
 
     return { tree: reply ? layoutTree(reply.value) : null, log: `${stdout}\n${stderr}` }
   } finally {
