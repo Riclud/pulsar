@@ -220,13 +220,10 @@ const check = async (fixture: Fixture): Promise<Outcome> => {
 }
 
 if (!prebuilt()) {
-  const build = Bun.spawnSync(
-    ["cmake", "--build", join(root, "build"), "--target", "qml-host", "--parallel", String(cmakeParallel())],
-    {
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  )
+  const build = Bun.spawnSync(["cmake", "--build", join(root, "build"), "--target", "qml-host", ...cmakeParallel()], {
+    stdout: "inherit",
+    stderr: "inherit",
+  })
 
   if (build.exitCode !== 0) process.exit(build.exitCode ?? 1)
 }
