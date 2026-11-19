@@ -78,6 +78,7 @@ export {
 export type {
   A11yRole,
   ClickEvent,
+  MarqueeEvent,
   DragOptions,
   DragRelease,
   MotionState,

@@ -1361,6 +1361,12 @@ padding })` caps and centers content on large windows.
   `Menu` there: keep `{ x, y }` in state, pass `open`, `x`, `y`, `items`, `onSelect` and
   `onClose` to `Menu`. Only nodes the renderer draws and QML nodes that are not inside
   another QML node support it.
+- `onMarquee({ keys, additive, done })` on a node turns a mouse drag over it into rubber-band selection:
+  the host draws the band and reports the `selectKey` of every node inside it, at most once a frame,
+  scrolling the content near the top and bottom edges. `additive` is true when Ctrl or Shift was held.
+  Clicks and touch pass through. Nodes inside QML-built parents (lists, grids) can be caught for now.
+- `onClick(event)` receives `{ ctrl, shift, alt, meta, double }`, so a click can extend a selection or
+  open an item on a double click.
 - `onDropFiles(files, { x, y })` on any node fires when files are dragged onto it from the
   file manager (desktop): `files` are absolute paths. Reordering rows by dragging is
   available for `VirtualList` with `reorderable` and `onReorder`; a drag-to-reorder for

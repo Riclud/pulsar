@@ -50,6 +50,9 @@ ApplicationWindow {
     property var toastRequest: null
     property var scrollPositions: ({})
     property var nodeItems: ({})
+    // Items with a selectKey, by key, for a marquee to hit-test; a destroyed item reads as null.
+    property var selectables: ({})
+    property var marquees: ({})
     property bool patchShallow: false
     property bool motionReady: false
     property int creatingNodes: 0
@@ -1825,6 +1828,14 @@ ApplicationWindow {
         id: gridComponent
 
         GridNode {
+            view: viewRef
+        }
+    }
+
+    Component {
+        id: marqueeComponent
+
+        MarqueeArea {
             view: viewRef
         }
     }
@@ -3884,6 +3895,7 @@ ApplicationWindow {
     function applyCommon(item, node, isRoot) {
         watchLayout(item, node);
         watchFocus(item, node);
+        watchMarquee(item, node);
 
         const props = node.props;
         const defaultFillWidth = node.type === "card" || node.type === "list" || node.type === "scroll"
@@ -5538,6 +5550,26 @@ ApplicationWindow {
         const point = item.mapToItem(null, 0, 0);
 
         return { x: point.x, y: point.y, width: item.width, height: item.height };
+    }
+
+    // A node that listens to "marquee" gets a band layer on top; one with a selectKey can be caught by it.
+    function watchMarquee(item, node) {
+        const props = node.props || {};
+
+        if (props.selectKey !== undefined)
+            view.selectables[String(props.selectKey)] = item;
+
+        if (!hasEvent(node, "marquee"))
+            return;
+
+        const area = view.marquees[node.path];
+
+        if (area && area.parent === item) {
+            area.nodeData = node;
+            return;
+        }
+
+        view.marquees[node.path] = marqueeComponent.createObject(item, { nodeData: node, layer: overlay });
     }
 
     // Where a node is and how much of it reaches the screen, for `pulsar ui --geometry` and layout snapshots.

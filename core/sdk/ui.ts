@@ -137,6 +137,13 @@ export interface DragRelease {
   distance: number
 }
 
+/** A rubber band in progress or done: the keys under it, and whether Ctrl or Shift asked to add to the selection. */
+export interface MarqueeEvent {
+  keys: string[]
+  additive: boolean
+  done: boolean
+}
+
 /** What a click carries: the modifiers held and whether it ends a double click. */
 export interface ClickEvent {
   ctrl: boolean
@@ -253,6 +260,10 @@ interface CommonOptions {
    * coordinates. Open a `Menu` there: `Menu({ open, x, y, items, onSelect, onClose })`.
    */
   onContextMenu?: (position: { x: number; y: number }) => void
+  /** Rubber-band selection with the mouse over this node; the band catches nodes with a `selectKey`. */
+  onMarquee?: (event: MarqueeEvent) => void
+  /** Identifies this node to a marquee around it. */
+  selectKey?: string | number
   /**
    * Called when files are dropped on the node from the file manager (desktop), with their paths
    * and the drop position inside the node.
@@ -1033,6 +1044,7 @@ const hasNodeHooks = (props: Record<string, unknown>): boolean => {
     props.onLeaveViewport !== undefined ||
     props.onContextMenu !== undefined ||
     props.onDropFiles !== undefined ||
+    props.onMarquee !== undefined ||
     props.drag !== undefined
   )
 }
@@ -1131,6 +1143,7 @@ const hookedNode = <P extends object>(
     onLeaveViewport,
     onContextMenu,
     onDropFiles,
+    onMarquee,
     drag,
     ...rest
   } = props as P & {
@@ -1143,6 +1156,7 @@ const hookedNode = <P extends object>(
     onLeaveViewport?: () => void
     onContextMenu?: (position: { x: number; y: number }) => void
     onDropFiles?: (files: string[], position: { x: number; y: number }) => void
+    onMarquee?: (event: MarqueeEvent) => void
     drag?: DragOptions
   }
 
@@ -1195,6 +1209,19 @@ const hookedNode = <P extends object>(
       const at = value as { x: number; y: number }
 
       onContextMenu({ x: at.x, y: at.y })
+    }
+  }
+
+  if (typeof onMarquee === "function") {
+    eventList.push("marquee")
+    callbackMap.marquee = (value) => {
+      const band = value as Partial<MarqueeEvent> | undefined
+
+      onMarquee({
+        keys: Array.isArray(band?.keys) ? band.keys.map(String) : [],
+        additive: band?.additive === true,
+        done: band?.done === true,
+      })
     }
   }
 
