@@ -44,6 +44,7 @@ public:
 
 private:
     QJsonArray currentTree() const;
+    QJsonArray withGeometry(const QJsonArray &nodes, QQuickWindow *view) const;
     void hello();
     void poll();
     void onPoll(QNetworkReply *reply);

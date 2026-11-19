@@ -1146,7 +1146,10 @@ const COMMANDS: Array<[string, Array<[string, string]>]> = [
   [
     "Device",
     [
-      ["ui", "dump the running dev app's UI tree (--system for uiautomator)"],
+      [
+        "ui",
+        "dump the running dev app's UI tree (--geometry for boxes and what is off screen, --system for uiautomator)",
+      ],
       ["state", "dump the running dev app's store"],
       ["tap <text>", "press a node by text (--path|--id|--event|--at x,y)"],
       ["perf <file>", "play timed input from a JSON scenario and report frame pacing (--out report.json)"],
@@ -1290,7 +1293,13 @@ switch (cmd) {
     await checkTarget(process.cwd(), buildTarget())
     break
   case "ui":
-    await runDevice(() => deviceUI(process.cwd(), args.includes("--system")))
+    await runDevice(() => {
+      return deviceUI(process.cwd(), {
+        system: args.includes("--system"),
+        geometry: args.includes("--geometry"),
+        json: args.includes("--json"),
+      })
+    })
     break
   case "state":
     await runDevice(() => deviceState(process.cwd()))

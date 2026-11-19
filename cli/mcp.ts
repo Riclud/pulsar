@@ -3,6 +3,7 @@ import { join, resolve } from "path"
 import { createInterface } from "readline"
 import { cliVersion, isCompiled } from "./core.ts"
 import { control, controlRetry } from "./device.ts"
+import { layoutOutline, layoutTree } from "./layout.ts"
 
 const PROTOCOL_VERSION = "2025-06-18"
 const LOG_LINES = 400
@@ -260,13 +261,23 @@ const TOOLS: readonly Tool[] = [
       type: "object",
       properties: {
         json: { type: "boolean", description: "Return the raw tree with all props instead of the outline" },
+        geometry: {
+          type: "boolean",
+          description:
+            "Outline with each node's box and why it is off screen (EMPTY, CLIPPED, HIDDEN...); for layout bugs",
+        },
         appDir: selectorSchema.appDir,
       },
     },
     run: async (args) => {
-      const tree = await control(appDirOf(args), { cmd: "tree" })
+      const geometry = args.geometry === true
+      const tree = await control(appDirOf(args), { cmd: "tree", geometry })
 
-      return args.json === true ? json(tree) : text(outline(tree).join("\n") || "(empty tree)")
+      if (args.json === true) return json(tree)
+
+      if (geometry) return text(layoutOutline(layoutTree(tree)).join("\n") || "(empty tree)")
+
+      return text(outline(tree).join("\n") || "(empty tree)")
     },
   },
   {

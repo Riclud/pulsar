@@ -1,6 +1,7 @@
 import { spawnSync } from "child_process"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs"
 import { dirname, join, resolve } from "path"
+import { layoutOutline, layoutTree } from "./layout.ts"
 import { formatPerf, summarizePerf, type PerfReport } from "./perf.ts"
 
 interface DevSession {
@@ -86,7 +87,8 @@ const isDesktop = (session: DevSession): boolean => {
 }
 
 const androidOnly = (session: DevSession, what: string): void => {
-  if (isDesktop(session)) throw new Error(`${what} works with \`pulsar dev --android\`; on the desktop use ${hintFor(what)}`)
+  if (isDesktop(session))
+    throw new Error(`${what} works with \`pulsar dev --android\`; on the desktop use ${hintFor(what)}`)
 }
 
 const hintFor = (what: string): string => {
@@ -171,9 +173,13 @@ const systemUI = async (appDir: string) => {
   androidOnly(session, "uiautomator")
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const dump = spawnSync(process.env.ADB ?? "adb", ["-s", session.device ?? "", "shell", "uiautomator", "dump", remote], {
-      encoding: "utf8",
-    })
+    const dump = spawnSync(
+      process.env.ADB ?? "adb",
+      ["-s", session.device ?? "", "shell", "uiautomator", "dump", remote],
+      {
+        encoding: "utf8",
+      },
+    )
 
     if (dump.status === 0 && dump.stdout.includes("dumped")) break
 
@@ -184,14 +190,29 @@ const systemUI = async (appDir: string) => {
   spawnSync(process.env.ADB ?? "adb", ["-s", session.device ?? "", "shell", "rm", "-f", remote], { stdio: "ignore" })
 }
 
-export const deviceUI = async (appDir: string, system = false): Promise<void> => {
-  if (system) {
+export type DeviceUIOptions = {
+  readonly system?: boolean
+  /** Where every node sits and whether it reaches the screen. */
+  readonly geometry?: boolean
+  readonly json?: boolean
+}
+
+export const deviceUI = async (appDir: string, options: DeviceUIOptions = {}): Promise<void> => {
+  if (options.system) {
     await systemUI(appDir)
 
     return
   }
 
-  console.log(JSON.stringify(await control(appDir, { cmd: "tree" }), null, 2))
+  const tree = await control(appDir, { cmd: "tree", geometry: options.geometry === true })
+
+  if (options.geometry && !options.json) {
+    console.log(layoutOutline(layoutTree(tree)).join("\n"))
+
+    return
+  }
+
+  console.log(JSON.stringify(tree, null, 2))
 }
 
 export const deviceState = async (appDir: string): Promise<void> => {

@@ -5461,6 +5461,49 @@ ApplicationWindow {
         return { x: point.x, y: point.y, width: item.width, height: item.height };
     }
 
+    // Where a node is and how much of it reaches the screen, for `pulsar ui --geometry` and layout snapshots.
+    // Unlike devItemRect it also reports empty and hidden items, since those are what a layout bug looks like.
+    function devItemGeometry(path) {
+        const item = view.nodeItems[path] || (view.nativeRenderer ? view.nativeRenderer.itemAt(path) : null);
+
+        if (!item)
+            return null;
+
+        const point = item.mapToItem(null, 0, 0);
+
+        let left = Math.max(point.x, 0);
+        let top = Math.max(point.y, 0);
+        let right = Math.min(point.x + item.width, view.width);
+        let bottom = Math.min(point.y + item.height, view.height);
+        let opacity = item.opacity;
+
+        for (let parent = item.parent; parent; parent = parent.parent) {
+            opacity *= parent.opacity;
+
+            if (!parent.clip)
+                continue;
+
+            const corner = parent.mapToItem(null, 0, 0);
+
+            left = Math.max(left, corner.x);
+            top = Math.max(top, corner.y);
+            right = Math.min(right, corner.x + parent.width);
+            bottom = Math.min(bottom, corner.y + parent.height);
+        }
+
+        const seen = item.visible && opacity > 0 && right > left && bottom > top;
+
+        return {
+            x: point.x,
+            y: point.y,
+            width: item.width,
+            height: item.height,
+            visible: item.visible,
+            opacity: opacity,
+            shown: seen ? { x: left, y: top, width: right - left, height: bottom - top } : null
+        };
+    }
+
     // A growing text area can push its cursor below the visible part of the page.
     function revealCursor(item) {
         const flick = scrollAncestor(item);

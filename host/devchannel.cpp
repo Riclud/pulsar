@@ -205,6 +205,34 @@ QJsonArray DevChannel::currentTree() const
     return hooks_.tree ? hooks_.tree() : QJsonArray();
 }
 
+// Each node gets a `box` with where its item sits and the part of it that reaches the screen.
+QJsonArray DevChannel::withGeometry(const QJsonArray &nodes, QQuickWindow *view) const
+{
+    QJsonArray out;
+
+    for (const QJsonValue &value : nodes) {
+        QJsonObject node = value.toObject();
+        const QString path = node.value(QStringLiteral("path")).toString();
+
+        if (!path.isEmpty()) {
+            QVariant box;
+
+            QMetaObject::invokeMethod(view, "devItemGeometry", Q_RETURN_ARG(QVariant, box), Q_ARG(QVariant, path));
+
+            const QVariantMap map = box.toMap();
+
+            node.insert(QStringLiteral("box"), map.isEmpty() ? QJsonValue() : QJsonValue(QJsonObject::fromVariantMap(map)));
+        }
+
+        if (node.contains(QStringLiteral("children")))
+            node.insert(QStringLiteral("children"), withGeometry(node.value(QStringLiteral("children")).toArray(), view));
+
+        out.append(node);
+    }
+
+    return out;
+}
+
 void DevChannel::requestReload()
 {
     post(QStringLiteral("__dev/reload"), QJsonObject());
@@ -239,7 +267,9 @@ void DevChannel::handle(const QJsonObject &command)
     }
 
     if (name == QLatin1String("tree")) {
-        reply(request, true, currentTree());
+        QQuickWindow *view = command.value(QStringLiteral("geometry")).toBool() ? findView() : nullptr;
+
+        reply(request, true, view ? withGeometry(currentTree(), view) : currentTree());
         return;
     }
 
