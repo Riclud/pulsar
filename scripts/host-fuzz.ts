@@ -44,11 +44,19 @@ type HostNode = {
 }
 
 // Key order means nothing to the host, and the host keeps the order its patches arrived in.
-const sortedProps = (props: Record<string, unknown>) => {
-  const plain = JSON.parse(JSON.stringify(props)) as Record<string, unknown>
+const sortedKeys = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(sortedKeys)
 
-  return Object.fromEntries(Object.entries(plain).sort(([a], [b]) => a.localeCompare(b)))
+  if (typeof value !== "object" || value === null) return value
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, inner]) => [key, sortedKeys(inner)]),
+  )
 }
+
+const sortedProps = (props: Record<string, unknown>) => sortedKeys(JSON.parse(JSON.stringify(props)))
 
 const comparable = (nodes: HostNode[] | undefined): unknown => {
   return (nodes ?? []).map((node) => ({

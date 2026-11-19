@@ -3,9 +3,36 @@
  * app makes between renders, and `view` turns a scene into a UI tree. The same seed gives the same steps
  * everywhere, so the SDK fuzzer and the host fuzzer replay each other's failures.
  */
-import { Box, Card, Column, Row, Text, Wrap, component, type UiNode } from "../../core/sdk/index.ts"
+import {
+  Box,
+  Card,
+  Column,
+  Input,
+  Page,
+  Row,
+  Scroll,
+  SearchField,
+  Select,
+  Text,
+  Wrap,
+  component,
+  type UiNode,
+} from "../../core/sdk/index.ts"
 
-export type Kind = "column" | "row" | "wrap" | "box" | "card" | "text" | "compA" | "compB"
+export type Kind =
+  | "column"
+  | "row"
+  | "wrap"
+  | "box"
+  | "card"
+  | "page"
+  | "scroll"
+  | "text"
+  | "select"
+  | "input"
+  | "search"
+  | "compA"
+  | "compB"
 
 export type SceneNode = {
   /** Identity of this node across steps; keys and component seeds come from it. */
@@ -17,8 +44,10 @@ export type SceneNode = {
   readonly children: readonly SceneNode[]
 }
 
-const CONTAINERS: readonly Kind[] = ["column", "row", "wrap", "box", "card"]
-const KINDS: readonly Kind[] = [...CONTAINERS, "text", "compA", "compB"]
+// Page, Scroll and the fields are what screens are made of, and the host builds them its own way.
+const CONTAINERS: readonly Kind[] = ["column", "row", "wrap", "box", "card", "page", "scroll"]
+const LEAVES: readonly Kind[] = ["text", "select", "input", "search", "compA", "compB"]
+const KINDS: readonly Kind[] = [...CONTAINERS, ...LEAVES]
 
 // mulberry32: small, fast and the same on every engine, so a seed reproduces a failure anywhere.
 export const random = (seed: number): (() => number) => {
@@ -44,12 +73,7 @@ const isContainer = (kind: Kind) => CONTAINERS.includes(kind)
 
 export const makeNode = (rand: Rand, uid: () => number, depth: number): SceneNode => {
   // The root stays a container, so every seed has a tree to change.
-  const kind =
-    depth === 0
-      ? pick(rand, CONTAINERS)
-      : depth >= 3
-        ? pick(rand, ["text", "compA", "compB"] as const)
-        : pick(rand, KINDS)
+  const kind = depth === 0 ? pick(rand, CONTAINERS) : depth >= 3 ? pick(rand, LEAVES) : pick(rand, KINDS)
   const count = isContainer(kind) ? Math.floor(rand() * 4) : 0
 
   return {
@@ -145,6 +169,18 @@ const build = (node: SceneNode): UiNode => {
   if (node.kind === "compA") return CompA({ key, uid: node.uid, text: node.text })
 
   if (node.kind === "compB") return CompB({ key, uid: node.uid, text: node.text })
+
+  if (node.kind === "select")
+    return Select({ key, options: ["t0", "t1", "t2", "t3", "t4"], value: node.text.slice(0, 2) })
+
+  if (node.kind === "input") return Input({ key, value: node.text })
+
+  if (node.kind === "search") return SearchField({ key, value: node.text, placeholder: "find" })
+
+  if (node.kind === "page")
+    return Page({ key, padding: node.gap, header: Text({ text: `head ${node.text}` }) }, ...children)
+
+  if (node.kind === "scroll") return Scroll({ key, gap: node.gap }, ...children)
 
   if (node.kind === "row") return Row({ key, gap: node.gap }, ...children)
 
