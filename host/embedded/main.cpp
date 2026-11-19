@@ -385,6 +385,13 @@ int main(int argc, char **argv)
 {
     applyEarlyManifestEnv();
 
+#if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
+    // Qt sends messages to journald when stderr is not a terminal, so piped runs (every test) saw no
+    // app output at all; on Android they must keep going to logcat.
+    if (!qEnvironmentVariableIsSet("QT_FORCE_STDERR_LOGGING"))
+        qputenv("QT_FORCE_STDERR_LOGGING", "1");
+#endif
+
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     const bool loopChosen = qEnvironmentVariableIsSet("QSG_RENDER_LOOP");
 
