@@ -770,6 +770,13 @@ int keyCode(const QString &name)
     if (keys.contains(lower))
         return keys.value(lower);
 
+    // F1 to F35, as apps bind F2 to rename and F5 to refresh.
+    bool numbered = false;
+    const int function = lower.startsWith(QLatin1Char('f')) ? lower.mid(1).toInt(&numbered) : 0;
+
+    if (numbered && function >= 1 && function <= 35)
+        return Qt::Key_F1 + function - 1;
+
     return lower.size() == 1 ? QKeySequence(lower.toUpper())[0].key() : 0;
 }
 
