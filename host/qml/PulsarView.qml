@@ -4286,13 +4286,23 @@ ApplicationWindow {
 
             reconcile(item.rows, node.children || [], false);
 
+            // A row's place comes from the tree, not from rows.children: rows on their way out stay in
+            // that list until destroy() runs, and new rows after them would sit a whole window too low.
+            const order = {};
+            const kids = node.children || [];
+
+            for (let k = 0; k < kids.length; k++)
+                order[kids[k].path] = k;
+
             const rowItems = item.rows.children;
 
             for (let i = 0; i < rowItems.length; i++) {
                 const row = rowItems[i];
+                const meta = row.pulsarMeta;
+                const at = meta && meta.node ? order[meta.node.path] : undefined;
 
                 row.x = 0;
-                row.y = i * item.rowHeight;
+                row.y = (at === undefined ? -kids.length - 1 : at) * item.rowHeight;
                 row.height = item.rowHeight;
                 row.width = Qt.binding(function () {
                     return item.rows.width;
