@@ -2408,6 +2408,19 @@ const replaceProps = (current: Record<string, unknown>, next: Record<string, unk
   Object.assign(current, next)
 }
 
+const warnedUnkeyed = new WeakSet<object>()
+
+// An unkeyed component is the Nth call of its setup in the parent component, wherever it lands in the tree,
+// so one more call earlier, or a move past a sibling of the same component, hands its state elsewhere.
+const warnUnkeyed = (setup: object): void => {
+  if (warnedUnkeyed.has(setup)) return
+
+  warnedUnkeyed.add(setup)
+  console.warn(
+    "[pulsar] a component is called more than once in one parent without a key; its instances follow the call order, so give each call a key",
+  )
+}
+
 /**
  * Define a component. `setup` runs once per instance and may return a render
  * function, which reruns when anything it read changes; local state lives in
@@ -2428,6 +2441,8 @@ export const component = <P>(setup: ComponentSetup<P>): DefinedComponent<P> => {
     const position = parent.calls.get(setup) ?? 0
     const group = parent.instances.get(setup) ?? new Map<string, ComponentInstance>()
     let id = own.key !== undefined ? `key:${String(own.key)}` : `at:${position}`
+
+    if (own.key === undefined && position > 0) warnUnkeyed(setup)
 
     if (children.length > 0) own.children = children
 

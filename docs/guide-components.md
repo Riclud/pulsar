@@ -167,6 +167,12 @@ neighbour.
 Column({}, ...tasks.map((task) => TaskRow({ key: task.id, task })))
 ```
 
+The order counts every call of that component in the whole parent component, not
+only among siblings: a `Card({})` rendered earlier on the screen, or one that moves
+into another column, shifts the state of every later unkeyed `Card` of that parent.
+So a component called more than once in one parent needs a key on each call; without
+them Pulsar warns once per component.
+
 Two components with the same key produce a warning.
 
 ### Lifecycle
