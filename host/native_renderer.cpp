@@ -1739,8 +1739,19 @@ bool NativeRenderer::editNativeChildren(Node &parent, const QString &op, const Q
 
     if (op == QLatin1String("insert")) {
         const qsizetype at = qBound<qsizetype>(0, index, qsizetype(children.size()));
+        std::unique_ptr<Node> created = createSynced(json, &parent);
+        Node &made = *created;
 
-        children.insert(children.begin() + at, createSynced(json, &parent));
+        children.insert(children.begin() + at, std::move(created));
+
+        // The parent measures the new child right after this edit; laid out only later, a box around a
+        // row still read as 0 tall, and the rows after it overlapped it.
+        if (made.kind != Kind::Pending) {
+            if (parent.type != QLatin1String("row") && parent.stack)
+                made.item->setWidth(parent.stack->width());
+
+            settle(made);
+        }
 
         return true;
     }
