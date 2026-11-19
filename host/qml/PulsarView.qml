@@ -3848,7 +3848,7 @@ ApplicationWindow {
                 || node.type === "wrap" || node.type === "grid" || node.type === "virtualList" || node.type === "virtualRows"
                 || node.type === "appBar" || node.type === "divider" || node.type === "textInput"
                 || node.type === "textArea" || node.type === "pager" || node.type === "tabs"
-                || node.type === "navRail" || node.type === "segmented"
+                || node.type === "segmented"
                 || node.type === "accordion" || node.type === "accordionSection"
                 || node.type === "radioGroup" || node.type === "searchField"
                 || node.type === "rangeSlider" || node.type === "navBar";
@@ -3858,7 +3858,8 @@ ApplicationWindow {
                 || node.type === "virtualList" || node.type === "virtualRows" || node.type === "pager"
                 || node.type === "navRail";
 
-        if ((node.type === "list" || node.type === "scroll") && insideScroll(item))
+        // Inside a scroll there is no height to fill: these take their content's height instead.
+        if ((node.type === "list" || node.type === "scroll" || node.type === "grid") && insideScroll(item))
             fillHeight = false;
 
         if (props.expand !== undefined)
@@ -4383,8 +4384,10 @@ ApplicationWindow {
             item.panel.pulsarShadowColor = resolveColor(props.shadowColor, view.themeShadow);
 
             if (item.isBottom) {
+                const bottomWidth = typeof props.width === "number" ? props.width : 640;
+
                 item.panel.width = Qt.binding(function () {
-                    return Math.max(240, Math.min(item.width - 16, 640));
+                    return Math.max(240, Math.min(item.width - 16, bottomWidth));
                 });
                 item.panel.height = Qt.binding(function () {
                     return Math.min(item.height * 0.75, 560);
@@ -4406,11 +4409,15 @@ ApplicationWindow {
                 });
                 item.panel.radius = 0;
             } else {
+                // The app's width and height size the panel; the window still caps them.
+                const panelWidth = typeof props.width === "number" ? props.width : 560;
+                const panelHeight = typeof props.height === "number" ? props.height : 720;
+
                 item.panel.width = Qt.binding(function () {
-                    return Math.min(item.width - 24, 560);
+                    return Math.min(item.width - 24, panelWidth);
                 });
                 item.panel.height = Qt.binding(function () {
-                    return Math.min(item.height - 48, 720);
+                    return Math.min(item.height - 48, panelHeight);
                 });
                 item.panel.x = Qt.binding(function () {
                     return (item.width - item.panel.width) / 2;

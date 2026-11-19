@@ -1,6 +1,5 @@
 // window: 949x1028
 // expect-shown: Tile 1
-// known-bug: a Grid inside a Scroll gets height 0, so the scroll clips every card (Ark's library screen)
 import {
   App,
   Card,

@@ -22,6 +22,10 @@ Flickable {
     contentWidth: width
     contentHeight: gridLayout.implicitHeight + 2 * gridLayout.padding
 
+    // Without a height of its own a grid inside a scroll had none; it scrolls itself only when cut short.
+    implicitHeight: contentHeight
+    interactive: contentHeight > height + 0.5
+
     GridLayout {
         id: gridLayout
 
