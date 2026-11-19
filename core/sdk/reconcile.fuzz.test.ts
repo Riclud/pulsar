@@ -51,11 +51,13 @@ const applyPatch = (tree: HostNode[], patch: UiPatch) => {
   if (patch.op === "insert") {
     target.children ??= []
     target.children.splice(patch.index!, 0, clone(patch.node) as unknown as HostNode)
+
     return
   }
 
   if (patch.op === "remove") {
     at.list.splice(at.index, 1)
+
     return
   }
 
@@ -63,6 +65,7 @@ const applyPatch = (tree: HostNode[], patch: UiPatch) => {
     const [moved] = at.list.splice(at.index, 1)
 
     at.list.splice(patch.index!, 0, moved!)
+
     return
   }
 
