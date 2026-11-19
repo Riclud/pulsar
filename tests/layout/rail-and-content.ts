@@ -1,7 +1,6 @@
 // window: 800x480
 // expect-shown: Content
 // expect-box: Content x<300
-// known-bug: an expanded NavigationRail shares the row with a flex sibling and takes half of it instead of its own width
 import { App, Column, NavigationRail, Row, Text } from "../../core/sdk/index.ts"
 
 const app = new App()

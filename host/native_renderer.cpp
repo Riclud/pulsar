@@ -40,7 +40,7 @@ const QSet<QString> &typesFillingWidth()
         QStringLiteral("wrap"),        QStringLiteral("grid"),      QStringLiteral("virtualList"),
         QStringLiteral("appBar"),      QStringLiteral("divider"),   QStringLiteral("textInput"),
         QStringLiteral("textArea"),    QStringLiteral("pager"),     QStringLiteral("tabs"),
-        QStringLiteral("navRail"),     QStringLiteral("segmented"), QStringLiteral("accordion"),
+        QStringLiteral("segmented"),   QStringLiteral("accordion"),
         QStringLiteral("accordionSection"), QStringLiteral("radioGroup"), QStringLiteral("searchField"),
         QStringLiteral("rangeSlider"), QStringLiteral("navBar"),
     };
