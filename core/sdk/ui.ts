@@ -3068,11 +3068,17 @@ export const Avatar = (options: AvatarOptions = {}): UiNode => avatar(options)
 export const Badge = (options: BadgeOptions = {}): UiNode => badge(options)
 export const Skeleton = (options: SkeletonOptions = {}): UiNode => skeleton(options)
 export const Spinner = (options: SpinnerOptions = {}): UiNode => spinner(options)
+// A path is its segments joined by "/", and the host finds a node's parent by the last "/", so a key holding
+// one (a folder path, a URL) split into two segments and its patches went to the wrong parent.
+const segmentOf = (key: string | number): string => {
+  return String(key).replaceAll("%", "%25").replaceAll("/", "%2F")
+}
+
 const nodeSegment = (node: UiNode, index: number, keys?: Array<string | number>, slots?: string[]): string => {
   const explicit = node.props.key
 
-  if (explicit !== undefined) return String(explicit)
-  if (keys) return String(keys[index] ?? index)
+  if (explicit !== undefined) return segmentOf(explicit as string | number)
+  if (keys) return segmentOf(keys[index] ?? index)
 
   return slots?.[index] ?? String(index)
 }

@@ -161,7 +161,9 @@ const CompB = component<{ key?: string; uid: number; text: string }>((props) => 
 // so the fuzzer keys them; everything else stays keyed or not at random.
 const build = (node: SceneNode): UiNode => {
   const component = node.kind === "compA" || node.kind === "compB"
-  const key = node.keyed || component ? `k${node.uid}` : undefined
+  // Some keys hold a slash or a percent sign, as folder paths and URLs do.
+  const shapes = [`k${node.uid}`, `dir/${node.uid}`, `p%2F${node.uid}/x`]
+  const key = node.keyed || component ? shapes[node.uid % shapes.length] : undefined
   const children = node.children.map(build)
 
   if (node.kind === "text") return Text({ key, text: node.text })
