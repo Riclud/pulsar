@@ -21,15 +21,20 @@ Run `bun run test:changed`. It selects suites from files changed against main (c
 | `core/caps`                             | unit, portable, embedded                                                                              |
 | `core/runtime`, `core/platform`         | unit, portable, embedded, embedded-qml, smoke                                                         |
 | `cli`                                   | unit, smoke                                                                                           |
-| `host/`, QML, `CMakeLists.txt`          | rebuild, then embedded, embedded-qml, regressions, error-overlay, smoke                               |
+| `host/`, QML, `CMakeLists.txt`          | rebuild, then embedded, embedded-qml, regressions, error-overlay, layout, smoke                       |
+| `tests/layout/`                         | layout                                                                                                |
 | `tests/` fixtures, `scripts/<suite>.ts` | that suite                                                                                            |
 
 Single suites: `bun scripts/test.ts regressions smoke`, or `bun scripts/embedded-regressions.ts <scenario>` for one scenario.
 Type and style: `bun run typecheck`, `bun run lint`, `bun run fmt:check`.
 
+## Layout snapshots
+
+`bun scripts/layout-snapshots.ts [name] [--update]`: each `tests/layout/<name>.ts` renders a small tree offscreen; the geometry of every node is compared with `<name>.snap`. Directives at the top of a fixture: `// window: WxH`, `// expect-shown: A, B` (labels that must be on screen), `// expect-box: A width>=600; B x<300`, and `// known-bug: …` (reported, not failing; a pass asks to drop the line). A layout bug gets a fixture with `known-bug` first, then the fix removes the line. After a deliberate layout change, rerun with `--update` and check the snapshot diff.
+
 ## Full suite
 
-`bun run test` builds once, then runs unit, portable, embedded, embedded-qml, regressions, error-overlay and smoke concurrently and prints a summary. Run it once at the end of a batch of changes and before every push, not after each edit.
+`bun run test` builds once, then runs unit, portable, embedded, embedded-qml, regressions, error-overlay, layout and smoke concurrently and prints a summary. Run it once at the end of a batch of changes and before every push, not after each edit.
 
 - `PULSAR_TEST_JOBS=n` sets the parallelism of the runner, regressions and smoke (default: half the cores, and at most one job per 2.5 GB of available RAM). `PULSAR_TEST_JOBS=1` is the old strictly serial run; use it to tell a real failure from a load-related one.
 - Timing-sensitive regression scenarios (`serial: true` in `scripts/embedded-regressions.ts`) run one at a time in their own lane.

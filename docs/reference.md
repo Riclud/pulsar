@@ -282,6 +282,7 @@ While it runs, another terminal can inspect and drive the app:
 
 ```sh
 pulsar ui                 # UI tree (JSON)
+pulsar ui --geometry      # each node with its box; EMPTY, CLIPPED, HIDDEN mark what is off screen
 pulsar state              # store snapshot (JSON)
 pulsar tap "Add"          # press by text, path or id
 pulsar type "milk" --into "New task"

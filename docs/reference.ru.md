@@ -285,6 +285,7 @@ pulsar dev --android
 
 ```sh
 pulsar ui                 # дерево UI (JSON)
+pulsar ui --geometry      # каждый узел с рамкой; EMPTY, CLIPPED, HIDDEN — что не на экране
 pulsar state              # снимок store (JSON)
 pulsar tap "Добавить"     # нажатие по тексту, пути или id
 pulsar type "молоко" --into "Новая задача"

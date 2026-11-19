@@ -493,6 +493,7 @@ export const Row = (name: string, remove: () => void): ReturnType<typeof Column>
 pulsar check                 # engine and portability
 pulsar dev                   # then, from another terminal:
 pulsar ui                    # the tree with ids and paths
+pulsar ui --geometry         # boxes; EMPTY / CLIPPED / HIDDEN say why a node is off screen
 pulsar tap "Add"             # click by text or icon label
 pulsar keys "milk" && pulsar key enter
 pulsar expect "milk"
