@@ -751,6 +751,12 @@ Use `Grid` for a gallery or dashboard; use `VirtualList` for long uniform rows.
 `color` props accept named CSS colors (`"black"`, `"tomato"`, `"transparent"`),
 hex strings, `rgb()`/`hsl()` strings, and custom theme tokens.
 
+The Catppuccin names (`"text"`, `"subtext"`, `"overlay"`, `"surface"`, `"base"`,
+`"blue"`, `"mauve"`, `"green"` and the rest of `ThemeColor`) are tokens even without an
+app theme: they follow the flavor of the mode, Frappé when dark and Latte when light.
+So `"blue"` is the theme's blue, not CSS blue; colors set with `theme.set({ colors })`
+override them.
+
 ```ts
 Text({ color: "tomato" }, "Named")
 Text({ color: "#7c5cff" }, "Hex")

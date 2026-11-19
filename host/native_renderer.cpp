@@ -1176,6 +1176,10 @@ void NativeRenderer::attach(QObject *root)
     connect(root, SIGNAL(themeDataChanged()), this, SLOT(refreshTheme()),
             Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
 
+    // The named colours follow the dark mode too, which changes without a new themeData.
+    connect(root, SIGNAL(themeColorsChanged()), this, SLOT(refreshTheme()),
+            Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
+
     loadTheme();
     createRoot();
 

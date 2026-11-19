@@ -773,6 +773,11 @@ VirtualList({
 `"transparent"`), hex-строки, строки `rgb()`/`hsl()` и пользовательские токены
 темы.
 
+Имена Catppuccin (`"text"`, `"subtext"`, `"overlay"`, `"surface"`, `"base"`, `"blue"`,
+`"mauve"`, `"green"` и остальные из `ThemeColor`) — токены и без темы приложения: они
+следуют вкусу режима, Frappé в тёмном и Latte в светлом. Поэтому `"blue"` — синий из
+темы, а не CSS-синий; цвета из `theme.set({ colors })` их перекрывают.
+
 ```ts
 Text({ color: "tomato" }, "Named")
 Text({ color: "#7c5cff" }, "Hex")

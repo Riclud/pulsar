@@ -59,7 +59,24 @@ ApplicationWindow {
     property var themeData: ({})
 
     readonly property var themePalette: themeData && themeData.palette ? themeData.palette : ({})
-    readonly property var themeColors: themeData && themeData.colors ? themeData.colors : ({})
+    // Named colours ("subtext", "blue", ...) follow the default Catppuccin flavor of the mode, so a token works
+    // without an app theme; colours the app sets win.
+    readonly property var namedFrappe: ({
+            rosewater: "#f2d5cf", flamingo: "#eebebe", pink: "#f4b8e4", mauve: "#ca9ee6", red: "#e78284",
+            maroon: "#ea999c", peach: "#ef9f76", yellow: "#e5c890", green: "#a6d189", teal: "#81c8be",
+            sky: "#99d1db", sapphire: "#85c1dc", blue: "#8caaee", lavender: "#babbf1", text: "#c6d0f5",
+            subtext: "#a5adce", overlay: "#737994", surface: "#414559", base: "#303446", mantle: "#292c3c",
+            crust: "#232634"
+        })
+    readonly property var namedLatte: ({
+            rosewater: "#dc8a78", flamingo: "#dd7878", pink: "#ea76cb", mauve: "#8839ef", red: "#d20f39",
+            maroon: "#e64553", peach: "#fe640b", yellow: "#df8e1d", green: "#40a02b", teal: "#179299",
+            sky: "#04a5e5", sapphire: "#209fb5", blue: "#1e66f5", lavender: "#7287fd", text: "#4c4f69",
+            subtext: "#6c6f85", overlay: "#9ca0b0", surface: "#ccd0da", base: "#eff1f5", mantle: "#e6e9ef",
+            crust: "#dce0e8"
+        })
+    readonly property var themeColors: Object.assign({}, darkMode ? namedFrappe : namedLatte,
+                                                     themeData && themeData.colors ? themeData.colors : ({}))
     readonly property real fontScale: themeData && themeData.fontScale !== undefined ? themeData.fontScale : 1
     readonly property real density: themeData && themeData.density !== undefined ? themeData.density : 1
     readonly property bool darkMode: PulsarBridge.colorScheme === "dark"
