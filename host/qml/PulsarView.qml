@@ -4215,8 +4215,9 @@ ApplicationWindow {
             if (gridColumns === "auto") {
                 const minColumnWidth = prop(props, "minColumnWidth", 160);
 
+                // The layout's width already leaves the padding out.
                 item.gridLayout.columns = Qt.binding(function () {
-                    const available = Math.max(0, item.gridLayout.width - 2 * padding);
+                    const available = Math.max(0, item.gridLayout.width);
 
                     return Math.max(1, Math.floor((available + gap) / (minColumnWidth + gap)));
                 });
@@ -4238,9 +4239,24 @@ ApplicationWindow {
                 const cellNode = cell.pulsarMeta ? cell.pulsarMeta.node : null;
                 const cellProps = cellNode ? cellNode.props : ({});
 
-                if (cell.Layout !== undefined && cellProps.width === undefined
-                        && cellProps.fillWidth !== false)
-                    cell.Layout.fillWidth = true;
+                if (cell.Layout === undefined)
+                    continue;
+
+                // Cells sit at the top of their row, as in a gallery, unless the app aligns them.
+                if (cellProps.align === undefined)
+                    cell.Layout.alignment = Qt.AlignTop;
+
+                if (cellProps.width !== undefined || cellProps.fillWidth === false)
+                    continue;
+
+                // Equal columns: GridLayout alone shares the width by each cell's own content.
+                cell.Layout.fillWidth = true;
+                cell.Layout.minimumWidth = 0;
+                cell.Layout.preferredWidth = Qt.binding(function () {
+                    const columns = Math.max(1, item.gridLayout.columns);
+
+                    return Math.max(0, (item.gridLayout.width - (columns - 1) * gap) / columns);
+                });
             }
         } else if (node.type === "virtualRows") {
             item.nodeData = node;

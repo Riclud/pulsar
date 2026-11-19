@@ -1,0 +1,11 @@
+column [0,0 680×400]  /0
+  grid [16,16 648×368]  /0/0
+    card [16,16 208×37]  /0/0/a
+      text "Short" [24,24 192×21]  /0/0/a/0
+    card [236,16 208×58]  /0/0/b
+      text "A much longer caption than the others" [244,24 192×42]  /0/0/b/0
+    card [456,16 208×87]  /0/0/c
+      column [464,24 192×71]  /0/0/c/0
+        text "Tall" [464,24 192×21]  /0/0/c/0/0
+        text "second line" [464,49 80×21]  /0/0/c/0/1
+        text "third line" [464,74 63×21]  /0/0/c/0/2
