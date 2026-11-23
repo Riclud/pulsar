@@ -959,6 +959,14 @@ await dialog.message({ title: "Pulsar", text: "Done!" })
 await dialog.toast("Saved")
 ```
 
+On Linux the file and folder dialogs use the desktop's own picker through
+xdg-desktop-portal (`org.freedesktop.portal.FileChooser`), so KDE, GNOME and
+others show their real dialog. Without a reachable portal (or on an offscreen
+platform) the host falls back to a Qt dialog whose sidebar lists home, the
+common folders and every mounted disk. `PULSAR_FILE_DIALOG=portal|qt` forces
+one path for debugging. Filters like `Images (*.png *.jpg);;All files (*)` are
+passed to the portal as glob filters.
+
 ### Clipboard, sharing, device
 
 ```ts
