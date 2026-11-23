@@ -1277,6 +1277,10 @@ scroll and input state survive a re-render.
   rows sends insert, remove and move operations instead of the whole list.
 - `Page`, `Scroll` and a top-level `For` take `scrollKey`: when the value changes, the scroll
   returns to the top, for a screen that is reused for new content.
+- `Image` of a local file (`file://` or an absolute path; not SVG) is decoded once and kept in
+  memory, so tiles that scroll out of a `VirtualList` and back appear at once instead of being
+  read from disk again. The cache holds 256 MB of decoded pixels, least recently used first,
+  and notices a changed file. `PULSAR_IMAGE_CACHE_MB=<n>` sets the size; `0` turns it off.
 - `Text` wraps at word boundaries by default; `wrap: false` keeps one line, and `elide` alone
   also keeps one line (add `maxLines` to wrap first). The UI font is the bundled Noto Sans,
   and a theme's `fontFamily` overrides it.
