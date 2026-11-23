@@ -1,4 +1,6 @@
 #include "native_renderer.h"
+
+#include "image_cache.h"
 #include "native_motion.h"
 #include "startup_trace.h"
 
@@ -1147,6 +1149,8 @@ void NativeRenderer::attach(QObject *root)
 
     QQmlEngine *engine = qmlEngine(root);
 
+    installImageCache(engine);
+
     rectangle_ = std::make_unique<QQmlComponent>(engine);
     rectangle_->setData("import QtQuick; Rectangle {}", QUrl());
     text_ = std::make_unique<QQmlComponent>(engine);
@@ -2259,7 +2263,8 @@ void NativeRenderer::applyImage(Node &node)
 
     // A height and a filled width also fix the box, so loading off the GUI thread cannot shift the layout;
     // gallery tiles are such images, and reading each from a slow disk on the GUI thread made scrolls stall.
-    item->setProperty("asynchronous", boxed || (fills && props.contains(QLatin1String("height"))));
+    bool asynchronous = boxed || (fills && props.contains(QLatin1String("height")));
+    QSize requested;
 
     if (boxed) {
         const auto *window = qobject_cast<QQuickWindow *>(root_.data());
@@ -2267,10 +2272,19 @@ void NativeRenderer::applyImage(Node &node)
         const qreal longest = qMax(number(props, QLatin1String("width"), 0), number(props, QLatin1String("height"), 0));
         const int side = int(std::ceil(longest * ratio * 2));
 
-        item->setProperty("sourceSize", QSize(side, side));
+        requested = QSize(side, side);
+        item->setProperty("sourceSize", requested);
     }
 
-    item->setProperty("source", QUrl(textOf(props, "src")));
+    const QUrl source = imageSource(textOf(props, "src"), requested);
+
+    // A picture already decoded in memory is asked for synchronously, so it is Ready in this frame
+    // and a tile that scrolls back in never shows empty.
+    if (source.host() == QLatin1String("pulsar-file-hit"))
+        asynchronous = false;
+
+    item->setProperty("asynchronous", asynchronous);
+    item->setProperty("source", source);
 
     if (props.contains(QLatin1String("fillMode")))
         item->setProperty("fillMode", imageFillMode(props.value(QLatin1String("fillMode"))));

@@ -4961,15 +4961,25 @@ ApplicationWindow {
 
             // Only with a known size: an image of unknown size would shift the layout when it arrives.
             // A height with a filled width is known too, and gallery tiles are exactly that.
-            item.asynchronous = boxed || (fills && props.height !== undefined);
+            let asynchronous = boxed || (fills && props.height !== undefined);
+            let side = 0;
 
             if (boxed) {
-                const side = Math.ceil(Math.max(props.width, props.height) * view.screen.devicePixelRatio * 2);
+                side = Math.ceil(Math.max(props.width, props.height) * view.screen.devicePixelRatio * 2);
 
                 item.sourceSize = Qt.size(side, side);
             }
 
-            item.source = prop(props, "src", "");
+            // Local files go through the in-memory image cache; one already decoded loads synchronously,
+            // so it is Ready in this frame.
+            const src = prop(props, "src", "");
+            const source = typeof PulsarImages !== "undefined" ? PulsarImages.source(src, side) : src;
+
+            if (typeof PulsarImages !== "undefined" && PulsarImages.hit(source))
+                asynchronous = false;
+
+            item.asynchronous = asynchronous;
+            item.source = source;
 
             if (props.fillMode !== undefined)
                 item.fillMode = imageFillMode(props.fillMode);
