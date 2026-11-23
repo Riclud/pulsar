@@ -53,6 +53,7 @@
 
 #include "file_dialog.h"
 #include "mouseback.h"
+#include "image_cache.h"
 #include "native_renderer.h"
 #include "startup_trace.h"
 #include "shortcuts.h"
@@ -1516,6 +1517,8 @@ int main(int argc, char **argv)
     // Types are owned by `app` so they outlive the engine.
     QQmlPropertyMap *store = new QQmlPropertyMap(&app);
     Bridge *bridge = new Bridge(&engine, store, &app);
+
+    pulsar::installImageCache(&engine);
 
     pulsar::startupMark("engine");
 

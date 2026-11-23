@@ -2,6 +2,7 @@
 #include "manifest_env.h"
 #include "mouseback.h"
 #include "net.h"
+#include "image_cache.h"
 #include "native_renderer.h"
 #include "shortcuts.h"
 #include "quickjs_thread.h"
@@ -724,6 +725,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(QStringLiteral("PulsarBridge"), &bridge);
     engine.rootContext()->setContextProperty(QStringLiteral("PulsarWindowLabel"), QStringLiteral("main"));
     engine.rootContext()->setContextProperty(QStringLiteral("PulsarEmbedded"), true);
+    pulsar::installImageCache(&engine);
 
     QObject::connect(&runtime, &pulsar::QuickJsThread::message, &bridge, &EmbeddedBridge::handleMessage);
     QObject::connect(&runtime, &pulsar::QuickJsThread::failed, [&](const QString &message) {

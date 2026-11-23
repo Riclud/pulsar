@@ -15,6 +15,7 @@ export const suites = [
   { name: "embedded-qml", cmd: ["bun", "scripts/embedded-qml.ts"], native: true },
   { name: "regressions", cmd: ["bun", "scripts/embedded-regressions.ts"], native: true, slow: true },
   { name: "error-overlay", cmd: ["bun", "scripts/error-overlay.ts"], native: true },
+  { name: "image-cache", cmd: ["bun", "scripts/image-cache.ts"], native: true },
   { name: "layout", cmd: ["bun", "scripts/layout-snapshots.ts"], native: true },
   { name: "smoke", cmd: ["bun", "scripts/smoke.ts"], native: true, slow: true },
 ] as const satisfies readonly Suite[]

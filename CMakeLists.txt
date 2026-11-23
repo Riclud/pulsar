@@ -47,7 +47,7 @@ endforeach()
 # Pulsar requires Qt 6.8+. The host is a Qt app, so use Qt's CMake package.
 # WebSockets is optional: the Android Qt bundle ships without it.
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Qml Quick Network QuickControls2)
-find_package(Qt6 6.8 QUIET OPTIONAL_COMPONENTS WebSockets Multimedia DBus)
+find_package(Qt6 6.8 QUIET OPTIONAL_COMPONENTS WebSockets Multimedia DBus Test)
 
 function(pulsar_link_websockets target)
     if(TARGET Qt6::WebSockets)
@@ -101,6 +101,7 @@ if(IOS)
         host/quickjs_runtime.cpp
         host/quickjs_thread.cpp
         host/native_renderer.cpp
+        host/image_cache.cpp
         host/native_motion.cpp
         host/inertia.cpp
         host/shortcuts.cpp
@@ -110,6 +111,7 @@ if(IOS)
         host/quickjs_runtime.h
         host/quickjs_thread.h
         host/native_renderer.h
+        host/image_cache.h
         host/native_motion.h
         host/net.h
         "${PULSAR_IOS_APP_QRC}"
@@ -155,12 +157,14 @@ add_executable(qml-host
     host/quickjs_runtime.cpp
     host/quickjs_thread.cpp
     host/native_renderer.cpp
+    host/image_cache.cpp
     host/native_motion.cpp
     host/inertia.cpp
     host/shortcuts.cpp
     host/quickjs_runtime.h
     host/quickjs_thread.h
     host/native_renderer.h
+    host/image_cache.h
     host/native_motion.h
     host/log.cpp
     host/embedded.cpp
@@ -238,6 +242,7 @@ add_executable(qml-host-qjs
     host/quickjs_runtime.cpp
     host/quickjs_thread.cpp
     host/native_renderer.cpp
+    host/image_cache.cpp
     host/native_motion.cpp
     host/inertia.cpp
     host/shortcuts.cpp
@@ -247,6 +252,7 @@ add_executable(qml-host-qjs
     host/quickjs_runtime.h
     host/quickjs_thread.h
     host/native_renderer.h
+    host/image_cache.h
     host/native_motion.h
     host/net.h
 )
@@ -308,6 +314,7 @@ if(ANDROID)
         host/quickjs_runtime.cpp
         host/quickjs_thread.cpp
         host/native_renderer.cpp
+        host/image_cache.cpp
         host/native_motion.cpp
         host/inertia.cpp
         host/shortcuts.cpp
@@ -320,6 +327,7 @@ if(ANDROID)
         host/quickjs_runtime.h
         host/quickjs_thread.h
         host/native_renderer.h
+        host/image_cache.h
         host/native_motion.h
         host/net.h
     )
@@ -400,6 +408,13 @@ if(ANDROID)
             QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
         )
     endif()
+endif()
+
+# --- In-memory image cache test (scripts/image-cache.ts) ---
+if(TARGET Qt6::Test)
+    add_executable(image-cache-test tests/cpp/image_cache_test.cpp host/image_cache.cpp host/image_cache.h)
+    target_include_directories(image-cache-test PRIVATE host)
+    target_link_libraries(image-cache-test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
 endif()
 
 # --- Embedded QuickJS runtime (desktop test harness, Android host) ---
