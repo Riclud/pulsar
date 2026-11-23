@@ -217,6 +217,22 @@ Item {
                     x: 16
                     y: 16
                     width: sheetScroll.width - 32
+                    // A child with fillHeight fills the sheet (a viewer, a map), so the content is then at least
+                    // the visible height; otherwise it keeps its own height and stays at the top. Taller content
+                    // still scrolls.
+                    readonly property bool fills: {
+                        for (let i = 0; i < children.length; i++) {
+                            const kid = children[i];
+
+                            // A height the app gave wins over the fill a type has by default.
+                            if (kid.visible && kid.Layout && kid.Layout.fillHeight && !(kid.Layout.preferredHeight > 0))
+                                return true;
+                        }
+
+                        return false;
+                    }
+
+                    height: fills ? Math.max(implicitHeight, sheetScroll.height - 32) : implicitHeight
                     spacing: view.themeSpacing
                 }
             }
