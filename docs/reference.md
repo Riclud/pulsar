@@ -1378,7 +1378,8 @@ padding })` caps and centers content on large windows.
   no Ctrl, Alt or Meta (a bare letter, Delete, Enter) is skipped while a text field has
   the focus, so typing is not stolen, and so are the editing keys of every field (`Ctrl+A`,
   `Ctrl+C`, `Ctrl+V`, `Ctrl+X`, `Ctrl+Z`, `Ctrl+Y`); function keys and Escape always work. `window`
-  limits it to one window by its label, and held keys fire once unless `repeat` is set.
+  limits it to one window by its label, and held keys fire once unless `repeat` is set. When two
+  shortcuts share keys, the one registered last runs, so a viewer or dialog on top takes them first.
   Several keys in a row (`Ctrl+K Ctrl+S`) are not supported.
 - `Video({ source, muted, loop, autoplay, paused, fillMode, volume, onEnded, onError })`
   plays a video file (a path in the app folder or a URL) as a node, on the desktop and on

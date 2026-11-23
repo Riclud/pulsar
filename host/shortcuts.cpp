@@ -86,7 +86,11 @@ bool Shortcuts::eventFilter(QObject *watched, QEvent *event)
     const auto *press = static_cast<QKeyEvent *>(event);
     const QKeyCombination pressed(press->modifiers() & kModifiers, Qt::Key(press->key()));
 
-    for (const Entry &entry : std::as_const(entries_)) {
+    // The newest shortcut wins: a viewer or dialog opened on top registers after the screen below it, and
+    // its keys must reach it first; when it unregisters, the screen's keys work again.
+    for (auto it = entries_.crbegin(); it != entries_.crend(); ++it) {
+        const Entry &entry = *it;
+
         if (entry.combination != pressed)
             continue;
 
