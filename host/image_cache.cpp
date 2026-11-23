@@ -11,9 +11,11 @@
 #include <QQuickAsyncImageProvider>
 #include <QQuickImageProvider>
 #include <QRunnable>
+#include <QThread>
 #include <QThreadPool>
 
 #include <algorithm>
+#include <chrono>
 #include <memory>
 
 namespace pulsar {
@@ -24,6 +26,13 @@ constexpr qint64 defaultBudgetMB = 256;
 
 const QString asyncProvider = QStringLiteral("pulsar-file");
 const QString hitProvider = QStringLiteral("pulsar-file-hit");
+
+qint64 nowMS()
+{
+    using namespace std::chrono;
+
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
 
 bool debugging()
 {
@@ -206,7 +215,13 @@ public:
 
     QImage requestImage(const QString &id, QSize *size, const QSize &requestedSize) override
     {
-        const ImageCache::Entry entry = ImageCache::instance().load(pathOfID(id), requestedSize);
+        const QString path = pathOfID(id);
+
+        // Memory only: no stat on the GUI thread. If the entry was evicted since imageSource looked, decode here.
+        ImageCache::Entry entry = ImageCache::instance().peek(path, requestedSize);
+
+        if (entry.image.isNull())
+            entry = ImageCache::instance().load(path, requestedSize);
 
         if (size)
             *size = entry.original.isValid() ? entry.original : entry.image.size();
@@ -248,6 +263,9 @@ ImageCache &ImageCache::instance()
 ImageCache::ImageCache()
     : budget_(budgetFromEnv())
 {
+    // One slow, low-priority reader: freshness checks must never compete with decoding or the UI.
+    revalidator_.setMaxThreadCount(1);
+    revalidator_.setThreadPriority(QThread::LowPriority);
 }
 
 bool ImageCache::enabled() const
@@ -277,6 +295,7 @@ void ImageCache::configure(qint64 budgetBytes)
     used_ = 0;
     slots_.clear();
     index_.clear();
+    checked_.clear();
 }
 
 ImageCache::Entry ImageCache::find(const QString &key, const Stamp &stamp)
@@ -289,9 +308,7 @@ ImageCache::Entry ImageCache::find(const QString &key, const Stamp &stamp)
 
     if (found->second->stamp != stamp) {
         // The file changed on disk since it was decoded.
-        used_ -= found->second->cost;
-        slots_.erase(found->second);
-        index_.erase(found);
+        erase(found->second);
 
         return {};
     }
@@ -312,33 +329,100 @@ void ImageCache::insert(const QString &key, const Stamp &stamp, const Entry &ent
 
     const auto old = index_.find(key);
 
-    if (old != index_.end()) {
-        used_ -= old->second->cost;
-        slots_.erase(old->second);
-        index_.erase(old);
-    }
+    if (old != index_.end())
+        erase(old->second);
 
     slots_.push_front({ key, stamp, entry, cost });
     index_[key] = slots_.begin();
+    checked_[key] = nowMS();
     used_ += cost;
 
-    while (used_ > budget_ && slots_.size() > 1) {
-        const Slot &oldest = slots_.back();
+    while (used_ > budget_ && slots_.size() > 1)
+        erase(std::prev(slots_.end()));
+}
 
-        used_ -= oldest.cost;
-        index_.erase(oldest.key);
-        slots_.pop_back();
-    }
+// The caller holds lock_.
+void ImageCache::erase(std::list<Slot>::iterator slot)
+{
+    used_ -= slot->cost;
+    index_.erase(slot->key);
+    checked_.erase(slot->key);
+    slots_.erase(slot);
 }
 
 bool ImageCache::contains(const QString &path, const QSize &requested)
 {
-    if (!enabled())
-        return false;
+    return !peek(path, requested).image.isNull();
+}
 
-    const QFileInfo info(path);
+ImageCache::Entry ImageCache::peek(const QString &path, const QSize &requested)
+{
+    const QString key = keyOf(path, requested);
+    Entry entry;
+    bool stale = false;
 
-    return !find(keyOf(path, requested), { info.lastModified().toMSecsSinceEpoch(), info.size() }).image.isNull();
+    {
+        QMutexLocker locker(&lock_);
+        const auto found = index_.find(key);
+
+        if (budget_ <= 0 || found == index_.end())
+            return {};
+
+        slots_.splice(slots_.begin(), slots_, found->second);
+        entry = found->second->entry;
+
+        qint64 &checked = checked_[key];
+        const qint64 now = nowMS();
+
+        stale = now - checked >= revalidateInterval_;
+
+        if (stale)
+            checked = now;
+    }
+
+    if (stale)
+        revalidate(key, path);
+
+    return entry;
+}
+
+void ImageCache::revalidate(const QString &key, const QString &path)
+{
+    revalidator_.start(QRunnable::create([this, key, path]() {
+        const QFileInfo info(path);
+        const bool exists = info.exists();
+        const Stamp stamp = { info.lastModified().toMSecsSinceEpoch(), info.size() };
+
+        stats_++;
+
+        QMutexLocker locker(&lock_);
+        const auto found = index_.find(key);
+
+        if (found == index_.end())
+            return;
+
+        if (exists && found->second->stamp == stamp)
+            return;
+
+        erase(found->second);
+    }));
+}
+
+quint64 ImageCache::stats() const
+{
+    return stats_.load();
+}
+
+void ImageCache::waitForRevalidation()
+{
+    revalidator_.waitForDone();
+}
+
+void ImageCache::setRevalidateInterval(int milliseconds)
+{
+    QMutexLocker locker(&lock_);
+
+    revalidateInterval_ = milliseconds;
 }
 
 ImageCache::Entry ImageCache::load(const QString &path, const QSize &requested)
@@ -352,6 +436,8 @@ ImageCache::Entry ImageCache::load(const QString &path, const QSize &requested)
     const QFileInfo info(path);
     const QString key = keyOf(path, requested);
     const Stamp stamp = { info.lastModified().toMSecsSinceEpoch(), info.size() };
+
+    stats_++;
 
     Entry entry = find(key, stamp);
 
@@ -379,9 +465,10 @@ QUrl imageSource(const QString &src, const QSize &requested)
     ImageCache &cache = ImageCache::instance();
     const QString path = localPath(src);
 
-    if (!cache.enabled() || path.isEmpty() || !isRaster(path) || !QFileInfo::exists(path))
+    if (!cache.enabled() || path.isEmpty() || !isRaster(path))
         return QUrl(src);
 
+    // No stat here (this runs on the GUI thread): a missing file fails in the provider and the Image reports Error.
     const QString provider = cache.contains(path, requested) ? hitProvider : asyncProvider;
 
     return QUrl(QStringLiteral("image://") + provider + QLatin1Char('/') + QString::fromLatin1(QUrl::toPercentEncoding(path)));
