@@ -26,7 +26,6 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QColorDialog>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QFont>
 #include <QFontDatabase>
@@ -52,6 +51,7 @@
 #include <utility>
 #include <thread>
 
+#include "file_dialog.h"
 #include "mouseback.h"
 #include "native_renderer.h"
 #include "startup_trace.h"
@@ -83,15 +83,6 @@ static pulsar::NetworkService *gNet = nullptr;
 static PowerMonitor *gPower = nullptr;
 // Keychain entries are scoped to the app id; set once from pulsar.json.
 static QString gSecureService;
-
-static QFileDialog::Options dialogOptions()
-{
-#ifdef Q_OS_LINUX
-    return QFileDialog::DontUseNativeDialog;
-#else
-    return QFileDialog::Options();
-#endif
-}
 
 struct WindowConfig {
     QString label;
@@ -982,7 +973,7 @@ static void handleDialogRequest(const QVariantMap &m)
     // Defer out of the response handler before opening a modal dialog.
     QTimer::singleShot(0, QCoreApplication::instance(), [bridge, token, kind, title, filter, dir, text, color]() {
         if (kind == QLatin1String("open-files")) {
-            const QStringList files = QFileDialog::getOpenFileNames(nullptr, title, dir, filter, nullptr, dialogOptions());
+            const QStringList files = pulsar::filedialog::openFiles(title, filter, dir);
 
             QJsonArray array;
             for (const QString &file : files)
@@ -1002,12 +993,11 @@ static void handleDialogRequest(const QVariantMap &m)
 
             result = picked.isValid() ? picked.name(QColor::HexRgb) : QString();
         } else if (kind == QLatin1String("open"))
-            result = QFileDialog::getOpenFileName(nullptr, title, dir, filter, nullptr, dialogOptions());
+            result = pulsar::filedialog::openFile(title, filter, dir);
         else if (kind == QLatin1String("open-directory"))
-            result = QFileDialog::getExistingDirectory(nullptr, title, dir,
-                                                       QFileDialog::ShowDirsOnly | dialogOptions());
+            result = pulsar::filedialog::openDirectory(title, dir);
         else if (kind == QLatin1String("save"))
-            result = QFileDialog::getSaveFileName(nullptr, title, dir, filter, nullptr, dialogOptions());
+            result = pulsar::filedialog::saveFile(title, filter, dir);
         else if (kind == QLatin1String("message"))
             QMessageBox::information(nullptr, title, text);
 

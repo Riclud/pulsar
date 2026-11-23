@@ -170,12 +170,16 @@ add_executable(qml-host
     host/net.cpp
     host/manifest_env.cpp
     host/power.cpp
+    host/file_dialog.cpp
+    host/portal_dialog.cpp
     host/bridge.h
     host/secure.h
     host/recent.h
     host/assoc.h
     host/net.h
     host/power.h
+    host/file_dialog.h
+    host/portal_dialog.h
 )
 target_include_directories(qml-host PRIVATE host)
 target_compile_definitions(qml-host PRIVATE PULSAR_VERSION="${PULSAR_VERSION}")
@@ -200,7 +204,8 @@ if(TARGET Qt6::Multimedia)
     target_compile_definitions(qml-host PRIVATE PULSAR_HAS_MULTIMEDIA=1)
 endif()
 
-# Notification action buttons use the freedesktop notification daemon.
+# Notification action buttons use the freedesktop notification daemon; Linux
+# file dialogs go through the xdg-desktop-portal FileChooser.
 if(TARGET Qt6::DBus)
     target_link_libraries(qml-host PRIVATE Qt6::DBus)
     target_compile_definitions(qml-host PRIVATE PULSAR_HAS_DBUS=1)
