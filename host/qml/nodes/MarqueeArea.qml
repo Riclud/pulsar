@@ -18,6 +18,8 @@ DragHandler {
     property bool additive: false
     property real reportedAT: 0
     property rect box: Qt.rect(0, 0, 0, 0)
+    // Its partner that turns a click on empty space into an empty band; set by the view.
+    property var tap: null
     readonly property Item area: parent
 
     target: null
@@ -101,7 +103,7 @@ DragHandler {
         if (active) {
             const mods = view.nativeRenderer ? view.nativeRenderer.keyboardModifiers() : 0;
 
-            flick = findFlick(area);
+            flick = area.contentY !== undefined ? area : findFlick(area);
             additive = (mods & (Qt.ControlModifier | Qt.ShiftModifier)) !== 0;
             held = ({});
             originInContent = contentPoint(centroid.pressPosition.x, centroid.pressPosition.y);

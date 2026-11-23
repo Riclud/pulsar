@@ -1833,6 +1833,14 @@ ApplicationWindow {
     }
 
     Component {
+        id: marqueeTapComponent
+
+        MarqueeTap {
+            view: viewRef
+        }
+    }
+
+    Component {
         id: marqueeComponent
 
         MarqueeArea {
@@ -5552,7 +5560,7 @@ ApplicationWindow {
         return { x: point.x, y: point.y, width: item.width, height: item.height };
     }
 
-    // A node that listens to "marquee" gets a band layer on top; one with a selectKey can be caught by it.
+    // A node that listens to "marquee" gets a band and an empty-click handler; one with a selectKey can be caught.
     function watchMarquee(item, node) {
         const props = node.props || {};
 
@@ -5562,14 +5570,50 @@ ApplicationWindow {
         if (!hasEvent(node, "marquee"))
             return;
 
-        const area = view.marquees[node.path];
+        // Its children are built after this call, and the scroll inside may be one of them.
+        Qt.callLater(function () {
+            attachMarquee(item, node);
+        });
+    }
 
-        if (area && area.parent === item) {
-            area.nodeData = node;
+    function scrollInside(item) {
+        if (!item)
+            return null;
+
+        for (let i = 0; i < item.children.length; i++) {
+            const kid = item.children[i];
+
+            if (kid.contentY !== undefined && kid.contentHeight !== undefined)
+                return kid;
+
+            const inner = scrollInside(kid);
+
+            if (inner)
+                return inner;
+        }
+
+        return null;
+    }
+
+    // On the scroll inside when there is one: a scroll takes a press on its empty space for itself, so
+    // handlers on the node around it never saw a click or a drag that started there.
+    function attachMarquee(item, node) {
+        if (!item)
+            return;
+
+        const target = scrollInside(item) || item;
+        const band = view.marquees[node.path];
+
+        if (band && band.parent === target) {
+            band.nodeData = node;
+            band.tap.nodeData = node;
             return;
         }
 
-        view.marquees[node.path] = marqueeComponent.createObject(item, { nodeData: node, layer: overlay });
+        const made = marqueeComponent.createObject(target, { nodeData: node, layer: overlay });
+
+        made.tap = marqueeTapComponent.createObject(target, { nodeData: node });
+        view.marquees[node.path] = made;
     }
 
     // Where a node is and how much of it reaches the screen, for `pulsar ui --geometry` and layout snapshots.
