@@ -92,6 +92,7 @@ void testCache(const QDir &dir)
     cache.load(path, size);
 
     check(cache.decodes() == 1, "second load comes from the cache");
+    cache.setRevalidateInterval(60 * 60 * 1000);
     check(cache.contains(path, size) && !cache.contains(path, QSize(32, 32)), "key includes the requested size");
     check(cache.load(path, size).image.width() == 64 && cache.load(path, size).original == QSize(200, 100), "scaled to the request, original size kept");
 
@@ -128,6 +129,105 @@ void testCache(const QDir &dir)
     check(cache.contains(one, QSize()) && cache.contains(three, QSize()) && !cache.contains(two, QSize()), "least recently used goes first");
 
     cache.configure(256 * 1024 * 1024);
+}
+
+void testNoStat(const QDir &dir)
+{
+    ImageCache &cache = ImageCache::instance();
+    const QSize size(64, 64);
+
+    cache.configure(256 * 1024 * 1024);
+    cache.setRevalidateInterval(60 * 60 * 1000);
+
+    // A directory that does not exist: deciding the provider must not touch the disk or fail.
+    const QString ghost = dir.filePath("no/such/dir/ghost.png");
+    const quint64 statsBefore = cache.stats();
+    const QUrl miss = pulsar::imageSource(ghost, size);
+
+    check(miss.host() == QLatin1String("pulsar-file"), "missing file still goes to the async provider");
+    check(cache.stats() == statsBefore, "imageSource on a miss does no stat");
+
+    const QString path = makeImage(dir, "nostat.png", Qt::red);
+
+    cache.load(path, size);
+
+    const quint64 afterLoad = cache.stats();
+    const quint64 decodes = cache.decodes();
+
+    check(pulsar::imageSource(path, size).host() == QLatin1String("pulsar-file-hit"), "held file is a hit");
+    check(!cache.peek(path, size).image.isNull(), "peek serves the held image");
+
+    cache.waitForRevalidation();
+
+    check(cache.stats() == afterLoad && cache.decodes() == decodes, "a hit does no stat and no decode on the calling thread");
+
+    // Missing file: the Image ends in Error, nothing crashes.
+    QQmlEngine engine;
+    QQuickWindow window;
+
+    pulsar::installImageCache(&engine);
+
+    QQuickItem *missing = makeImageItem(engine, window, true, miss);
+
+    for (int waited = 0; missing->property("status").toInt() == 2 && waited < 3000; waited += 20)
+        QTest::qWait(20);
+
+    check(missing->property("status").toInt() == 3, "missing file gives Image.Error");
+}
+
+void testRevalidation(const QDir &dir)
+{
+    ImageCache &cache = ImageCache::instance();
+    const QSize size(64, 64);
+    const QString path = makeImage(dir, "stale.png", Qt::red);
+
+    cache.configure(256 * 1024 * 1024);
+    cache.setRevalidateInterval(0);
+    cache.load(path, size);
+
+    // Unchanged file: the revalidation stats it and keeps the entry.
+    const quint64 statsBefore = cache.stats();
+
+    check(cache.contains(path, size), "hit before the rewrite");
+    cache.waitForRevalidation();
+    check(cache.stats() == statsBefore + 1 && cache.contains(path, size), "revalidation stats the file and keeps an unchanged entry");
+
+    QImage changed(QSize(300, 150), QImage::Format_RGB32);
+
+    changed.fill(Qt::blue);
+    changed.save(path);
+
+    // The hit is still served from memory; the background check then evicts it.
+    check(cache.contains(path, size), "a rewritten file is still a hit until revalidated");
+    cache.waitForRevalidation();
+    check(!cache.contains(path, size), "revalidation evicts the rewritten file");
+
+    const quint64 before = cache.decodes();
+    const QImage fresh = cache.load(path, size).image;
+
+    check(cache.decodes() == before + 1 && fresh.pixelColor(1, 1) == QColor(Qt::blue), "next load decodes the new file");
+
+    // A deleted file is evicted too.
+    QFile::remove(path);
+    cache.contains(path, size);
+    cache.waitForRevalidation();
+    check(!cache.contains(path, size), "revalidation evicts a deleted file");
+
+    // Throttle: one stat per key per interval.
+    const QString other = makeImage(dir, "throttle.png", Qt::green);
+
+    cache.setRevalidateInterval(60 * 60 * 1000);
+    cache.load(other, size);
+
+    const quint64 base = cache.stats();
+
+    for (int i = 0; i < 5; i++)
+        cache.contains(other, size);
+
+    cache.waitForRevalidation();
+    check(cache.stats() == base, "revalidation is throttled per key");
+
+    cache.setRevalidateInterval(5000);
 }
 
 void testItems(const QDir &dir)
@@ -218,6 +318,8 @@ int main(int argc, char **argv)
 
     testCache(dir);
     testItems(dir);
+    testNoStat(dir);
+    testRevalidation(dir);
 
     return failures == 0 ? 0 : 1;
 }
