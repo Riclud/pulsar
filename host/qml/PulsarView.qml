@@ -50,8 +50,10 @@ ApplicationWindow {
     property var toastRequest: null
     property var scrollPositions: ({})
     property var nodeItems: ({})
-    // Items with a selectKey, by key, for a marquee to hit-test; a destroyed item reads as null.
-    property var selectables: ({})
+    // Items with a selectKey, by key, for a marquee to hit-test; a destroyed item reads as null. A Map, not a
+    // plain object: browsing big lists adds thousands of distinct keys, and inserting that many members into
+    // a V4 object crashed the host in QV4::Object::insertMember.
+    property var selectables: new Map()
     property var marquees: ({})
     property bool patchShallow: false
     property bool motionReady: false
@@ -5570,12 +5572,28 @@ ApplicationWindow {
         return { x: point.x, y: point.y, width: item.width, height: item.height };
     }
 
+    // Rows that scrolled away leave null entries behind; drop them now and then so the map stays the size of
+    // what is on screen.
+    function rememberSelectable(key, item) {
+        const items = view.selectables;
+
+        items.set(key, item);
+
+        if (items.size < 512 || items.size % 256 !== 0)
+            return;
+
+        for (const [known, held] of items) {
+            if (!held)
+                items.delete(known);
+        }
+    }
+
     // A node that listens to "marquee" gets a band and an empty-click handler; one with a selectKey can be caught.
     function watchMarquee(item, node) {
         const props = node.props || {};
 
         if (props.selectKey !== undefined)
-            view.selectables[String(props.selectKey)] = item;
+            rememberSelectable(String(props.selectKey), item);
 
         if (!hasEvent(node, "marquee"))
             return;

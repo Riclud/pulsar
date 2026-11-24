@@ -63,9 +63,7 @@ DragHandler {
         for (const key in held)
             keys[key] = true;
 
-        for (const key in items) {
-            const item = items[key];
-
+        for (const [key, item] of items) {
             // Destroyed with its row; whatever it was under the band stays as it was.
             if (!item || !item.visible)
                 continue;

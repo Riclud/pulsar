@@ -16,9 +16,7 @@ TapHandler {
     function overSelectable(x, y) {
         const items = view.selectables;
 
-        for (const key in items) {
-            const item = items[key];
-
+        for (const item of items.values()) {
             if (!item || !item.visible)
                 continue;
 
