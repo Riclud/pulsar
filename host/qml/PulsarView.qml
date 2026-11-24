@@ -48,8 +48,10 @@ ApplicationWindow {
     property int revealTicks: 0
     // `dialog.toast` on the desktop: { seq, text } from the host.
     property var toastRequest: null
-    property var scrollPositions: ({})
-    property var nodeItems: ({})
+    // Maps, not plain objects: both take a new key for every path a long list scrolls through, and thousands
+    // of distinct members inserted into a V4 object crashed the host in QV4::Object::insertMember.
+    property var scrollPositions: new Map()
+    property var nodeItems: new Map()
     // Items with a selectKey, by key, for a marquee to hit-test; a destroyed item reads as null. A Map, not a
     // plain object: browsing big lists adds thousands of distinct keys, and inserting that many members into
     // a V4 object crashed the host in QV4::Object::insertMember.
@@ -2121,7 +2123,7 @@ ApplicationWindow {
         return {
             type: "content",
             node: null,
-            index: ({}),
+            index: new Map(),
             order: [],
             content: null,
             extra: ({})
@@ -2535,9 +2537,9 @@ ApplicationWindow {
 
             const prefix = node.path + "/";
 
-            for (const path in view.nodeItems) {
+            for (const path of Array.from(view.nodeItems.keys())) {
                 if (path === node.path || path.indexOf(prefix) === 0)
-                    delete view.nodeItems[path];
+                    view.nodeItems.delete(path);
             }
         }
 
@@ -2648,7 +2650,7 @@ ApplicationWindow {
 
     // The view moved to the end of content that got shorter than the position kept for it.
     function isScrollClamp(item) {
-        const saved = view.scrollPositions[item.pulsarMeta.extra.scrollKey];
+        const saved = view.scrollPositions.get(item.pulsarMeta.extra.scrollKey);
         const maxY = Math.max(0, item.contentHeight - item.height);
 
         return saved !== undefined && saved > maxY + 1 && Math.abs(item.contentY - maxY) < 1;
@@ -2668,7 +2670,7 @@ ApplicationWindow {
 
         const extra = item.pulsarMeta.extra;
 
-        console.log("PulsarView scroll " + label + " " + extra.scrollKey + " saved=" + Math.round(view.scrollPositions[extra.scrollKey] || 0)
+        console.log("PulsarView scroll " + label + " " + extra.scrollKey + " saved=" + Math.round(view.scrollPositions.get(extra.scrollKey) || 0)
                     + " y=" + Math.round(item.contentY) + " content=" + Math.round(item.contentHeight));
     }
 
@@ -2690,7 +2692,7 @@ ApplicationWindow {
         const extra = item.pulsarMeta.extra;
 
         extra.scrollKey = node.path;
-        extra.pendingScroll = view.scrollPositions[node.path];
+        extra.pendingScroll = view.scrollPositions.get(node.path);
 
         item.contentYChanged.connect(function () {
             if (extra.restoringScroll)
@@ -2705,7 +2707,7 @@ ApplicationWindow {
                 return;
 
             extra.pendingScroll = undefined;
-            view.scrollPositions[extra.scrollKey] = item.contentY;
+            view.scrollPositions.set(extra.scrollKey, item.contentY);
         });
 
         item.visibleChanged.connect(function () {
@@ -2715,7 +2717,7 @@ ApplicationWindow {
                 return;
             }
 
-            extra.pendingScroll = view.scrollPositions[extra.scrollKey];
+            extra.pendingScroll = view.scrollPositions.get(extra.scrollKey);
             extra.settleUntil = Date.now() + 1500;
             view.logScroll("shown", item);
             view.applyPendingScroll(item);
@@ -2780,7 +2782,7 @@ ApplicationWindow {
         if (!state)
             return;
 
-        const item = view.nodeItems[state.path];
+        const item = view.nodeItems.get(state.path);
 
         if (!item)
             return;
@@ -2963,29 +2965,33 @@ ApplicationWindow {
         if (!meta)
             return;
 
+        // A Map: a virtual list's container sees a new child path for every row it scrolls through.
+        if (!(meta.index instanceof Map))
+            meta.index = new Map();
+
         const index = meta.index;
         const paths = [];
-        const wanted = ({});
+        const wanted = new Set();
         const desired = [];
 
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
 
             paths.push(node.path);
-            wanted[node.path] = true;
+            wanted.add(node.path);
         }
 
-        for (const path in index) {
-            if (wanted[path] === true)
+        for (const [path, known] of Array.from(index)) {
+            if (wanted.has(path))
                 continue;
 
-            discardItem(index[path]);
-            delete index[path];
+            discardItem(known);
+            index.delete(path);
         }
 
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
-            let item = index[node.path];
+            let item = index.get(node.path);
 
             if (item && item.pulsarMeta.type === node.type) {
                 view.uiStats.updated++;
@@ -2996,11 +3002,11 @@ ApplicationWindow {
 
             if (item) {
                 discardItem(item);
-                delete index[node.path];
+                index.delete(node.path);
             }
 
             item = createNode(node, parent, isRoot);
-            index[node.path] = item;
+            index.set(node.path, item);
             desired.push(item);
         }
 
@@ -3335,13 +3341,13 @@ ApplicationWindow {
         item.pulsarMeta = {
             type: node.type,
             node: node,
-            index: ({}),
+            index: new Map(),
             order: [],
             content: null,
             extra: ({})
         };
 
-        view.nodeItems[node.path] = item;
+        view.nodeItems.set(node.path, item);
         view.uiStats.created++;
 
         if (prop(node.props, "animate", 0) > 0) {
@@ -4155,7 +4161,7 @@ ApplicationWindow {
             const glide = prop(props, "transition", ({}));
 
             if (!item.pulsarMeta.index)
-                item.pulsarMeta.index = ({});
+                item.pulsarMeta.index = new Map();
 
             item.setSource(prop(props, "arrangeSource", ""));
             item.setParams(prop(props, "params", ({})), glide.duration !== undefined ? glide.duration : 0, glide.curve || "ease");
@@ -5406,7 +5412,7 @@ ApplicationWindow {
     }
 
     function nativePatch(path, node, shallow) {
-        const item = view.nodeItems[path];
+        const item = view.nodeItems.get(path);
 
         if (!item || item.pulsarMeta.type !== node.type)
             return false;
@@ -5431,9 +5437,9 @@ ApplicationWindow {
     function nativeForget(path) {
         const prefix = path + "/";
 
-        for (const known in view.nodeItems) {
+        for (const known of Array.from(view.nodeItems.keys())) {
             if (known === path || known.indexOf(prefix) === 0)
-                delete view.nodeItems[known];
+                view.nodeItems.delete(known);
         }
     }
 
@@ -5449,7 +5455,7 @@ ApplicationWindow {
 
         if (extra.hasScrollKey && key !== extra.lastScrollKey) {
             item.contentY = item.originY;
-            view.scrollPositions[extra.scrollKey] = item.originY;
+            view.scrollPositions.set(extra.scrollKey, item.originY);
         }
 
         extra.hasScrollKey = key !== undefined;
@@ -5490,8 +5496,7 @@ ApplicationWindow {
     function nativeScrollByController(controller, toEnd, position, animated) {
         let moved = false;
 
-        for (const path in view.nodeItems) {
-            const item = view.nodeItems[path];
+        for (const item of view.nodeItems.values()) {
             const node = item && item.pulsarMeta ? item.pulsarMeta.node : null;
 
             if (!node || prop(node.props, "scrollController", -1) !== controller)
@@ -5507,7 +5512,7 @@ ApplicationWindow {
         if (item.pulsarMeta) {
             item.pulsarMeta.node = node;
         } else {
-            item.pulsarMeta = { type: node.type, node: node, index: ({}), order: [], content: null, extra: ({}) };
+            item.pulsarMeta = { type: node.type, node: node, index: new Map(), order: [], content: null, extra: ({}) };
             item.boundsBehavior = Qt.binding(function () {
                 return prop(item.pulsarMeta.node.props, "overscroll", true)
                         && item.contentHeight > item.height
@@ -5562,7 +5567,7 @@ ApplicationWindow {
     }
 
     function devItemRect(path) {
-        const item = view.nodeItems[path] || (view.nativeRenderer ? view.nativeRenderer.itemAt(path) : null);
+        const item = view.nodeItems.get(path) || (view.nativeRenderer ? view.nativeRenderer.itemAt(path) : null);
 
         if (!item || !item.visible || item.width <= 0 || item.height <= 0)
             return null;
@@ -5647,7 +5652,7 @@ ApplicationWindow {
     // Where a node is and how much of it reaches the screen, for `pulsar ui --geometry` and layout snapshots.
     // Unlike devItemRect it also reports empty and hidden items, since those are what a layout bug looks like.
     function devItemGeometry(path) {
-        const item = view.nodeItems[path] || (view.nativeRenderer ? view.nativeRenderer.itemAt(path) : null);
+        const item = view.nodeItems.get(path) || (view.nativeRenderer ? view.nativeRenderer.itemAt(path) : null);
 
         if (!item)
             return null;
