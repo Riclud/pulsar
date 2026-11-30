@@ -10,6 +10,8 @@ DragHandler {
     property real distance: 0
 
     target: null
+    // A swipe is one finger; two belong to a pinch.
+    maximumPointCount: 1
     xAxis.enabled: axis === "x"
     yAxis.enabled: axis === "y"
 

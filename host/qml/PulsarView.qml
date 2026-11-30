@@ -1770,40 +1770,189 @@ ApplicationWindow {
             clip: true
             property var pulsarMeta: null
             property var nodeData: null
+            // What the app asked for; a changed value replaces the scale the fingers reached.
             property real zoom: 1
             property real minZoom: 1
             property real maxZoom: 4
+            property real doubleTapZoom: 2
             property alias contentItem: zoomContent
+            property real scaleNow: 1
+            property real shiftX: 0
+            property real shiftY: 0
+            property bool zoomed: false
+
+            function limit(value, low, high) {
+                return Math.max(low, Math.min(high, value));
+            }
+
+            // A picture smaller than the frame stays centred; a larger one stops at its edges.
+            function limitShift(shift, extent, size) {
+                const covered = extent * scaleNow;
+
+                return covered <= size ? (size - covered) / 2 : limit(shift, size - covered, 0);
+            }
+
+            function place(scale, x, y) {
+                scaleNow = limit(scale, minZoom, maxZoom);
+                shiftX = limitShift(x, width, width);
+                shiftY = limitShift(y, height, height);
+
+                const away = scaleNow > minZoom + 0.001;
+
+                if (away === zoomed)
+                    return;
+
+                zoomed = away;
+                view.emitNodeEvent(nodeData, "zoom", scaleNow);
+            }
+
+            // Zooms to a scale keeping the point (px, py) of the frame where it is.
+            function zoomAt(scale, px, py, animated) {
+                const next = limit(scale, minZoom, maxZoom);
+                const ratio = next / scaleNow;
+                const x = limitShift(px - (px - shiftX) * ratio, width, width);
+                const y = limitShift(py - (py - shiftY) * ratio, height, height);
+
+                if (!animated) {
+                    place(next, x, y);
+
+                    return;
+                }
+
+                settle.stop();
+                settle.toScale = next;
+                settle.toX = x;
+                settle.toY = y;
+                settle.restart();
+            }
+
+            onZoomChanged: {
+                if (Math.abs(zoom - scaleNow) < 0.001)
+                    return;
+
+                zoomAt(zoom, width / 2, height / 2, false);
+            }
+            onWidthChanged: place(scaleNow, shiftX, shiftY)
+            onHeightChanged: place(scaleNow, shiftX, shiftY)
+
+            ParallelAnimation {
+                id: settle
+
+                property real toScale: 1
+                property real toX: 0
+                property real toY: 0
+
+                NumberAnimation { target: zoomRoot; property: "scaleNow"; to: settle.toScale; duration: 180; easing.type: Easing.OutCubic }
+                NumberAnimation { target: zoomRoot; property: "shiftX"; to: settle.toX; duration: 180; easing.type: Easing.OutCubic }
+                NumberAnimation { target: zoomRoot; property: "shiftY"; to: settle.toY; duration: 180; easing.type: Easing.OutCubic }
+
+                onFinished: {
+                    const away = zoomRoot.scaleNow > zoomRoot.minZoom + 0.001;
+
+                    zoomRoot.zoomed = away;
+                    view.emitNodeEvent(zoomRoot.nodeData, "zoom", zoomRoot.scaleNow);
+                }
+            }
 
             Item {
                 id: zoomContent
 
-                anchors.fill: parent
-                transformOrigin: Item.Center
+                width: zoomRoot.width
+                height: zoomRoot.height
+                transformOrigin: Item.TopLeft
+                scale: zoomRoot.scaleNow
+                x: zoomRoot.shiftX
+                y: zoomRoot.shiftY
                 property var pulsarMeta: null
-                scale: Math.max(zoomRoot.minZoom, Math.min(zoomRoot.maxZoom, zoomRoot.zoom * pinch.persistentScale * pinch.activeScale))
+            }
 
-                PinchHandler {
-                    id: pinch
+            PinchHandler {
+                id: pinch
 
-                    target: null
-                    minimumScale: 0.25
-                    maximumScale: 16
+                property real startScale: 1
+                property real startX: 0
+                property real startY: 0
+                property point startCentroid: Qt.point(0, 0)
 
-                    onActiveChanged: {
-                        if (active)
-                            return;
+                target: null
+                minimumScale: 0.1
+                maximumScale: 100
 
-                        const next = Math.max(zoomRoot.minZoom, Math.min(zoomRoot.maxZoom, zoomRoot.zoom * pinch.persistentScale));
+                onActiveChanged: {
+                    if (!active)
+                        return;
 
-                        pinch.persistentScale = 1;
+                    settle.stop();
+                    startScale = zoomRoot.scaleNow;
+                    startX = zoomRoot.shiftX;
+                    startY = zoomRoot.shiftY;
+                    startCentroid = centroid.position;
+                }
 
-                        if (next === zoomRoot.zoom)
-                            return;
+                onActiveScaleChanged: {
+                    if (!active)
+                        return;
 
-                        zoomRoot.zoom = next;
-                        view.emitNodeEvent(zoomRoot.nodeData, "zoom", next);
-                    }
+                    const next = zoomRoot.limit(startScale * activeScale, zoomRoot.minZoom, zoomRoot.maxZoom);
+                    // The picture point that was under the fingers stays under them.
+                    const ax = (startCentroid.x - startX) / startScale;
+                    const ay = (startCentroid.y - startY) / startScale;
+
+                    zoomRoot.place(next, centroid.position.x - ax * next, centroid.position.y - ay * next);
+                }
+
+                onCentroidChanged: {
+                    if (active)
+                        activeScaleChanged();
+                }
+            }
+
+            DragHandler {
+                id: pan
+
+                property real startX: 0
+                property real startY: 0
+
+                target: null
+                enabled: zoomRoot.zoomed
+                minimumPointCount: 1
+                maximumPointCount: 1
+
+                onActiveChanged: {
+                    if (!active)
+                        return;
+
+                    settle.stop();
+                    startX = zoomRoot.shiftX;
+                    startY = zoomRoot.shiftY;
+                }
+
+                onActiveTranslationChanged: {
+                    if (active)
+                        zoomRoot.place(zoomRoot.scaleNow, startX + activeTranslation.x, startY + activeTranslation.y);
+                }
+            }
+
+            TapHandler {
+                id: taps
+
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+
+                onSingleTapped: view.emitNodeEvent(zoomRoot.nodeData, "tap")
+                onDoubleTapped: function (point) {
+                    const out = zoomRoot.scaleNow > zoomRoot.minZoom + 0.001;
+
+                    zoomRoot.zoomAt(out ? zoomRoot.minZoom : Math.min(zoomRoot.doubleTapZoom, zoomRoot.maxZoom), point.position.x, point.position.y, true);
+                }
+            }
+
+            // The end of a pinch tells the app the settled scale.
+            Connections {
+                target: pinch
+
+                function onActiveChanged() {
+                    if (!pinch.active)
+                        view.emitNodeEvent(zoomRoot.nodeData, "zoom", zoomRoot.scaleNow);
                 }
             }
         }
@@ -4649,6 +4798,7 @@ ApplicationWindow {
             item.nodeData = node;
             item.minZoom = prop(props, "minScale", 1);
             item.maxZoom = prop(props, "maxScale", 4);
+            item.doubleTapZoom = prop(props, "doubleTapScale", 2);
             item.zoom = prop(props, "zoom", 1);
 
             if (!item.contentItem.pulsarMeta)
@@ -4666,6 +4816,7 @@ ApplicationWindow {
             item.fillMode = prop(props, "fillMode", "contain");
             item.volume = prop(props, "volume", 1);
             item.paused = props.paused === undefined ? undefined : props.paused === true;
+            item.seekPosition = props.position === undefined ? undefined : Number(props.position);
 
             const videoSource = prop(props, "source", "");
             const videoBase = PulsarBridge.env("PULSAR_APP") || "";
