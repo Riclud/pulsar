@@ -180,6 +180,11 @@ Pulsar решает это при сборке, а `pulsar dev`, `pulsar run` и
 `"quickjs"` либо передайте `--runtime`. С `"compat": "portable"`, который стоит у
 приложений под Android, импорты Node и Bun считаются ошибкой.
 
+`--runtime nerv` заменяет Bun на nerv — runtime поменьше, в котором есть модули
+Node, глобальный `Bun` и `bun:sqlite`. `pulsar build` кладёт в приложение `nerv`
+из `PULSAR_NERV` или из PATH, а само приложение собирает в один скрипт.
+Приложения с нативными npm-пакетами с ним не работают, сборка скажет об этом.
+
 Пакеты ставьте через npm, pnpm, yarn или Bun — как удобно. Если `node_modules` нет,
 `pulsar dev` и `pulsar build` поставят их менеджером, чей lock-файл лежит в проекте,
 или Bun внутри `pulsar`.
