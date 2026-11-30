@@ -107,7 +107,13 @@ const chooseDesktopEngine = async (
   manifest: AppManifest | null,
 ): Promise<{ engine: RuntimeKind; entry: string; reasons: string[] }> => {
   const flag = flagValue("--runtime")
-  const forced = flag === "bun" || flag === "quickjs" || flag === "node" ? flag : explicitRuntime(manifest, "desktop")
+  const forced =
+    flag === "bun" || flag === "quickjs" || flag === "node" || flag === "nerv" ? flag : explicitRuntime(manifest, "desktop")
+
+  // nerv runs the same sources Bun would, so it takes the Bun entry.
+  if (forced === "nerv") {
+    return { engine: "nerv", entry: resolveEntry(appDir, manifest, "desktop", "bun"), reasons: [] }
+  }
 
   if (forced === "node") {
     return { engine: "node", entry: resolveEntry(appDir, manifest, "desktop", "node"), reasons: [] }
@@ -170,6 +176,18 @@ const quickjsBundleText = async (entry: string, assembly: string, sourcemap = fa
   for (const log of bundle.logs) console.error(`[error] [pulsar] ${log.message}`)
 
   return null
+}
+
+/** The nerv binary to run: `PULSAR_NERV`, or `nerv` on the PATH. */
+const findNerv = (): string => {
+  const nerv = process.env.PULSAR_NERV ?? Bun.which("nerv")
+
+  if (!nerv) {
+    console.error("pulsar: the app asks for nerv, but nerv is not on the PATH; set PULSAR_NERV to its binary")
+    process.exit(1)
+  }
+
+  return nerv
 }
 
 /** The Node binary to run and ship: `PULSAR_NODE`, or `node` on the PATH. */
@@ -348,6 +366,12 @@ const describeEngine = (chosen: { engine: RuntimeKind; reasons: string[] }): voi
 
   if (chosen.engine === "node") {
     ui.detail("engine", "Node from this machine, bundled into the app (roughly 20 to 40 MB)")
+
+    return
+  }
+
+  if (chosen.engine === "nerv") {
+    ui.detail("engine", "nerv from this machine, for pulsar dev and run (builds do not ship it yet)")
 
     return
   }
@@ -596,8 +620,9 @@ const runDesktop = async (appDir: string, watchMode: boolean): Promise<void> => 
   const control = watchMode ? startDesktopControl(appDir, manifest?.name ?? basename(appDir)) : null
   const controlEnv = control ? { PULSAR_DEV_URL: control.url } : {}
 
-  if (chosen.engine === "bun") {
-    const bun = bunCommand()
+  // nerv takes the place of Bun: the bridge starts it on the runtime's sources the same way.
+  if (chosen.engine === "bun" || chosen.engine === "nerv") {
+    const bun = chosen.engine === "nerv" ? { path: findNerv(), env: process.env } : bunCommand()
     const child = Bun.spawn([host], {
       stdio: ["inherit", "inherit", "inherit"],
       env: {
@@ -982,6 +1007,11 @@ const build = async () => {
   const name = launcherName(appDir)
   const chosen = await chooseDesktopEngine(appDir, manifest)
   const video = wantsVideo(appDir, manifest)
+
+  if (chosen.engine === "nerv") {
+    ui.error("builds do not ship nerv yet; run the app with `pulsar dev --runtime nerv`")
+    process.exit(1)
+  }
 
   ui.header("build", basename(appDir), platformId())
   describeEngine(chosen)
