@@ -310,9 +310,15 @@ const nativePackages = (appDir: string): NativePackages => {
 
 /**
  * Bundles the runtime and the app into one ES module for Node, which cannot
- * load TypeScript or JSX itself.
+ * load TypeScript or JSX itself. nerv gets the same bundle with the target
+ * "bun", which keeps `bun:sqlite` and `Bun.*` as they are.
  */
-const bundleForNode = async (entry: string, assembly: string, external: string[] = []): Promise<string | null> => {
+const bundleForNode = async (
+  entry: string,
+  assembly: string,
+  external: string[] = [],
+  target: "node" | "bun" = "node",
+): Promise<string | null> => {
   const root = pulsarRoot()
   const spec = (p: string) => JSON.stringify(p.replace(/\\/g, "/"))
   const entryPath = join(assembly, "node-entry.ts")
@@ -341,7 +347,7 @@ const bundleForNode = async (entry: string, assembly: string, external: string[]
 
   const result = await Bun.build({
     entrypoints: [entryPath],
-    target: "node",
+    target,
     format: "esm",
     plugins: [plugin],
     external,
@@ -371,7 +377,7 @@ const describeEngine = (chosen: { engine: RuntimeKind; reasons: string[] }): voi
   }
 
   if (chosen.engine === "nerv") {
-    ui.detail("engine", "nerv from this machine, for pulsar dev and run (builds do not ship it yet)")
+    ui.detail("engine", "nerv from this machine, bundled into the app")
 
     return
   }
@@ -1008,11 +1014,6 @@ const build = async () => {
   const chosen = await chooseDesktopEngine(appDir, manifest)
   const video = wantsVideo(appDir, manifest)
 
-  if (chosen.engine === "nerv") {
-    ui.error("builds do not ship nerv yet; run the app with `pulsar dev --runtime nerv`")
-    process.exit(1)
-  }
-
   ui.header("build", basename(appDir), platformId())
   describeEngine(chosen)
   describeVideo(video)
@@ -1078,12 +1079,20 @@ const build = async () => {
   const packNode = async () => {
     ui.step("bundle the app")
 
-    const nodeBinary = findNode()
+    const nerv = chosen.engine === "nerv"
+    const nodeBinary = nerv ? findNerv() : findNode()
 
-    warnSharedNode(nodeBinary)
+    if (!nerv) warnSharedNode(nodeBinary)
 
     const native = nativePackages(appDir)
-    const script = await bundleForNode(chosen.entry, assembly, native.external)
+
+    // Native addons cannot be loaded by nerv.
+    if (nerv && native.external.length > 0) {
+      ui.error(`nerv cannot load native packages (${native.external.join(", ")}); build with Bun or Node`)
+      process.exit(1)
+    }
+
+    const script = await bundleForNode(chosen.entry, assembly, native.external, nerv ? "bun" : "node")
 
     if (script === null) process.exit(1)
 
@@ -1092,6 +1101,7 @@ const build = async () => {
     await pack([
       { path: "bin/qml-host", data: readFileSync(host) },
       { path: "bin/bridge", data: readFileSync(bridge) },
+      // The launcher starts bin/node on runtime.mjs; nerv takes that slot.
       { path: process.platform === "win32" ? "bin/node.exe" : "bin/node", data: readFileSync(nodeBinary) },
       { path: "runtime.mjs", data: Buffer.from(script) },
       ...native.folders.flatMap((folder) => folderEntries(join(appDir, folder), folder)),
@@ -1099,7 +1109,7 @@ const build = async () => {
     ])
   }
 
-  if (chosen.engine === "node") {
+  if (chosen.engine === "node" || chosen.engine === "nerv") {
     try {
       await packNode()
     } finally {
