@@ -5,6 +5,7 @@ import { App, setManifest } from "../sdk/index.ts"
 import { createBunPlatform } from "../platform/bun.ts"
 import { createRuntime } from "./core.ts"
 import { loadManifestFromDisk } from "./manifest.ts"
+import { runtimeInfo } from "./protocol.ts"
 import { createStdioTransport } from "./stdio.ts"
 import { MIN_BUN, bunVersionCompatible } from "./version.ts"
 
@@ -12,10 +13,10 @@ const keepAlive = setInterval(() => {}, 1 << 30)
 
 void keepAlive
 
-const bunVersion = typeof Bun === "undefined" ? null : (Bun.version ?? "0.0.0")
+const info = runtimeInfo()
 
-if (bunVersion !== null && !bunVersionCompatible(bunVersion)) {
-  console.error(`[pulsar] Bun ${bunVersion} is too old; Pulsar requires Bun >= ${MIN_BUN}`)
+if (info.name === "bun" && !bunVersionCompatible(info.version)) {
+  console.error(`[pulsar] Bun ${info.version} is too old; Pulsar requires Bun >= ${MIN_BUN}`)
   process.exit(1)
 }
 
@@ -31,7 +32,7 @@ const runtime = createRuntime({
   transport,
   platform,
   manifest,
-  info: bunVersion === null ? { name: "node", version: process.versions.node } : { name: "bun", version: bunVersion },
+  info,
   onClose: () => process.exit(0),
 })
 
