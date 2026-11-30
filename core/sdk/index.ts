@@ -126,6 +126,7 @@ export type {
   TextOptions,
   ImageOptions,
   VideoOptions,
+  VideoProgress,
   AvatarOptions,
   BadgeOptions,
   SkeletonOptions,

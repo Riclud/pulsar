@@ -1345,7 +1345,10 @@ padding })` caps and centers content on large windows.
   ones near the viewport; see the [UI guide](guide-ui.md#virtuallist).
 - `VirtualList({ items })` virtualises long lists and supports `selectable`,
   `reorderable`, `refreshable`, sticky sections and swipe actions; `Zoomable`
-  adds pinch zoom around its child.
+  adds pinch zoom around its child: it pans with one finger once zoomed, a double tap
+  zooms to `doubleTapScale` (default 2) at the tap and back, `onZoom(scale)` reports a
+  settled scale (and the moment it leaves or returns to `minScale`) and `onTap()` a
+  single tap. A `drag` swipe on a parent stays free while the scale is at `minScale`.
 - Responsive layouts use `createBreakpoints(app)`:
   `const bp = createBreakpoints(app)`, then read `bp.current()` / `bp.atLeast("medium")`
   and pick `NavigationRail` or `NavBar`. `NavigationRail` accepts a `padding`
@@ -1398,11 +1401,15 @@ padding })` caps and centers content on large windows.
   limits it to one window by its label, and held keys fire once unless `repeat` is set. When two
   shortcuts share keys, the one registered last runs, so a viewer or dialog on top takes them first.
   Several keys in a row (`Ctrl+K Ctrl+S`) are not supported.
-- `Video({ source, muted, loop, autoplay, paused, fillMode, volume, onEnded, onError })`
+- `Video({ source, muted, loop, autoplay, paused, fillMode, volume, position, onProgress, onEnded, onError })`
   plays a video file (a path in the app folder or a URL) as a node, on the desktop and on
   Android, so the app needs no QML. `autoplay` starts it once loaded; `paused: true`
   holds it and `paused: false` plays it, and a video that ended plays again when `paused`
-  goes false. `fillMode` is `contain` (the default), `cover` or `stretch`. Give it a
+  goes false. `position` (milliseconds) seeks: the player jumps there each time the value
+  changes, and a value set before the file is read waits for it. `onProgress({ position,
+  duration })` reports the playhead a few times a second while it plays, right after a
+  seek and once the length is known (`duration` is 0 until then), so a seek bar needs no
+  timer of its own and does not have to echo `position` back. `fillMode` is `contain` (the default), `cover` or `stretch`. Give it a
   `width` and `height`, or `fillWidth` with a height. The player stops and is released
   when the node leaves the tree, on every path: removal, a changed key, a closed screen.
   It needs QtMultimedia: desktop builds with it have it, and on Android the app gets the

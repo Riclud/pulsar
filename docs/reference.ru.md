@@ -1356,7 +1356,11 @@ padding })` ограничивает ширину и центрирует кон
   рядом с видимой областью; см. [руководство по UI](guide-ui.ru.md#virtuallist).
 - `VirtualList({ items })` виртуализирует длинные списки и поддерживает
   `selectable`, `reorderable`, `refreshable`, залипающие секции и свайп-действия;
-  `Zoomable` добавляет pinch-zoom вокруг дочернего элемента.
+  `Zoomable` добавляет pinch-zoom вокруг дочернего элемента: после увеличения он
+  двигается одним пальцем, двойной тап увеличивает до `doubleTapScale` (по умолчанию 2)
+  в точке касания и возвращает назад, `onZoom(scale)` сообщает установившийся масштаб (и
+  момент, когда он покидает `minScale` или возвращается к нему), `onTap()` — одиночный
+  тап. Свайп `drag` у родителя свободен, пока масштаб равен `minScale`.
 - Адаптив строится на `createBreakpoints(app)`: `const bp = createBreakpoints(app)`,
   затем `bp.current()` / `bp.atLeast("medium")` и выбор `NavigationRail` или
   `NavBar`. У `NavigationRail` есть `padding` для внешнего отступа. Состояние
@@ -1398,20 +1402,30 @@ intensity: 1.2 } })` или `Text({ neon: true })`. Компонент обор�
   ограничивает сочетание одним окном по метке, а удержание срабатывает один раз, если не
   задан `repeat`. Последовательности из нескольких нажатий (`Ctrl+K Ctrl+S`) не
   поддерживаются.
-- `Video({ source, muted, loop, autoplay, paused, fillMode, volume, onEnded, onError })`
+- `Video({ source, muted, loop, autoplay, paused, fillMode, volume, position, onProgress, onEnded, onError })`
   проигрывает видеофайл (путь в папке приложения или URL) как узел, на десктопе и на
   Android, QML не нужен. `autoplay` запускает видео после загрузки; `paused: true`
   удерживает его, `paused: false` запускает, а закончившееся видео играет снова, когда
-  `paused` становится false. `fillMode`: `contain` (по умолчанию), `cover` или `stretch`.
+  `paused` становится false. `position` (миллисекунды) перематывает: плеер прыгает туда
+  при каждом изменении значения, а значение, заданное до чтения файла, ждёт его.
+  `onProgress({ position, duration })` сообщает позицию несколько раз в секунду во время
+  воспроизведения, сразу после перемотки и когда стала известна длина (`duration` до этого
+  0), так что полосе перемотки не нужен свой таймер и возвращать `position` не нужно.
+  `fillMode`: `contain` (по умолчанию), `cover` или `stretch`.
   Задайте `width` и `height` или `fillWidth` с высотой. Плеер останавливается и
   освобождается, когда узел уходит из дерева, при любом пути: удаление, смена ключа,
   закрытый экран. Нужен QtMultimedia: в десктопных сборках с ним он есть, а на Android
   приложение получает бэкенд FFmpeg, потому что использует `Video` (см. «Видео на Android»).
-- `Video({ source, muted, loop, autoplay, paused, fillMode, volume, onEnded, onError })`
+- `Video({ source, muted, loop, autoplay, paused, fillMode, volume, position, onProgress, onEnded, onError })`
   проигрывает видеофайл (путь в папке приложения или URL) как узел, на десктопе и на
   Android, QML не нужен. `autoplay` запускает видео после загрузки; `paused: true`
   удерживает его, `paused: false` запускает, а закончившееся видео играет снова, когда
-  `paused` становится false. `fillMode`: `contain` (по умолчанию), `cover` или `stretch`.
+  `paused` становится false. `position` (миллисекунды) перематывает: плеер прыгает туда
+  при каждом изменении значения, а значение, заданное до чтения файла, ждёт его.
+  `onProgress({ position, duration })` сообщает позицию несколько раз в секунду во время
+  воспроизведения, сразу после перемотки и когда стала известна длина (`duration` до этого
+  0), так что полосе перемотки не нужен свой таймер и возвращать `position` не нужно.
+  `fillMode`: `contain` (по умолчанию), `cover` или `stretch`.
   Задайте `width` и `height` или `fillWidth` с высотой. Плеер останавливается и
   освобождается, когда узел уходит из дерева, при любом пути: удаление, смена ключа,
   закрытый экран. Нужен QtMultimedia: в десктопных сборках с ним он есть, а на Android

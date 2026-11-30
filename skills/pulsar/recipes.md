@@ -437,7 +437,8 @@ export const Clip = (): ReturnType<typeof Column> => {
 }
 ```
 
-The player stops by itself when the node goes away; there is nothing to clean up.
+To seek, set `position` (milliseconds) to a new value; `onProgress({ position, duration })`
+reports the playhead for a seek bar. The player stops by itself when the node goes away; there is nothing to clean up.
 
 ## 17. Keyboard shortcuts
 

@@ -525,8 +525,18 @@ export interface VideoOptions extends CommonOptions {
   fillMode?: "contain" | "cover" | "stretch"
   /** 0 to 1. */
   volume?: number
+  /** Milliseconds. The player jumps there each time the value changes; leave it out to play on. Progress comes back through `onProgress`, so it need not be echoed. */
+  position?: number
+  /** The current position and the duration in milliseconds, a few times a second while it plays and right after a seek. */
+  onProgress?: (progress: VideoProgress) => void
   onEnded?: () => void
   onError?: (message: string) => void
+}
+
+export interface VideoProgress {
+  position: number
+  /** 0 until the file is read. */
+  duration: number
 }
 
 export interface AvatarOptions extends CommonOptions {
@@ -879,8 +889,14 @@ export interface PopoverOptions extends CommonOptions {
 export interface ZoomableOptions extends CommonOptions {
   minScale?: number
   maxScale?: number
+  /** The scale. Pinch, double tap and the prop all move it; a changed value replaces the current scale. */
   zoom?: number
+  /** The scale a double tap zooms to (default 2); a double tap at a larger scale returns to `minScale`. */
+  doubleTapScale?: number
+  /** Fires when a pinch or a double tap settles, and when the scale leaves or returns to `minScale` during a pinch. */
   onZoom?: (scale: number) => void
+  /** A single tap that was not the first half of a double tap. */
+  onTap?: () => void
 }
 
 export interface ProgressOptions extends CommonOptions {
@@ -1673,9 +1689,18 @@ export const image = (options: ImageOptions): UiNode => {
 }
 
 export const video = (options: VideoOptions): UiNode => {
-  const { onEnded, onError, ...props } = options
+  const { onEnded, onError, onProgress, ...props } = options
   const events: string[] = []
   const callbacks: Record<string, UiHandler> = {}
+
+  if (onProgress) {
+    events.push("progress")
+    callbacks.progress = (value) => {
+      const state = value as Partial<VideoProgress> | undefined
+
+      onProgress({ position: Number(state?.position) || 0, duration: Number(state?.duration) || 0 })
+    }
+  }
 
   if (onEnded) {
     events.push("ended")
@@ -2003,13 +2028,21 @@ export const popover = (options: PopoverOptions = {}, ...children: UiChild[]): U
 }
 
 export const zoomable = (options: ZoomableOptions = {}, ...children: UiChild[]): UiNode => {
-  const { onZoom, ...props } = options
+  const { onZoom, onTap, ...props } = options
+  const events: string[] = []
+  const callbacks: Record<string, UiHandler> = {}
 
-  if (!onZoom) return makeNode("zoomable", props, children)
+  if (onZoom) {
+    events.push("zoom")
+    callbacks.zoom = (value) => onZoom(Number(value))
+  }
 
-  return makeNode("zoomable", props, children, ["zoom"], {
-    zoom: (value) => onZoom(Number(value)),
-  })
+  if (onTap) {
+    events.push("tap")
+    callbacks.tap = () => onTap()
+  }
+
+  return makeNode("zoomable", props, children, events, callbacks)
 }
 
 export const Qml = (options: QmlOptions): UiNode => {
