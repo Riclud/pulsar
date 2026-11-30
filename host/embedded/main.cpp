@@ -39,7 +39,9 @@
 
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
+#include <QJniObject>
 #include <QJsonValue>
+#include <QtCore/qnativeinterface.h>
 #endif
 
 #ifdef PULSAR_DEV
@@ -608,6 +610,51 @@ int main(int argc, char **argv)
 
         if (jsUi)
             renderer.command(command);
+    });
+
+    // Window commands from the app (App.window(label).setFullscreen and the rest). The app's windows are
+    // looked up by their order among the roots, the first being "main".
+    QObject::connect(&bridge, &EmbeddedBridge::windowCommand, &app, [&](const QVariantMap &command) {
+        const QString action = command.value(QStringLiteral("action")).toString();
+        auto *window = engine.rootObjects().isEmpty()
+                ? nullptr
+                : qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+
+        if (!window)
+            return;
+
+        if (action == QLatin1String("show")) {
+            window->show();
+        } else if (action == QLatin1String("hide")) {
+            window->hide();
+        } else if (action == QLatin1String("close")) {
+            window->close();
+        } else if (action == QLatin1String("focus")) {
+            window->requestActivate();
+        } else if (action == QLatin1String("minimize")) {
+            window->showMinimized();
+        } else if (action == QLatin1String("maximize")) {
+            window->showMaximized();
+        } else if (action == QLatin1String("restore")) {
+            window->showNormal();
+        } else if (action == QLatin1String("setTitle")) {
+            window->setTitle(command.value(QStringLiteral("title")).toString());
+        } else if (action == QLatin1String("fullscreen")) {
+            const bool on = command.value(QStringLiteral("value")).toBool();
+
+#ifdef Q_OS_ANDROID
+            // Qt's full screen keeps the system bars on this version, so the activity hides them itself.
+            const QJniObject activity = QNativeInterface::QAndroidApplication::context();
+
+            if (activity.isValid())
+                activity.callMethod<void>("setImmersive", "(Z)V", static_cast<jboolean>(on));
+#else
+            if (on)
+                window->showFullScreen();
+            else
+                window->showNormal();
+#endif
+        }
     });
 
 #ifdef Q_OS_ANDROID

@@ -628,6 +628,8 @@ await panel.setAlwaysOnTop(true)
 await panel.destroy() // close and drop the window
 ```
 
+On Android `setFullscreen(true)` hides the status and navigation bars (a swipe from the edge shows them for a moment) and `false` brings them back; `show`, `hide`, `minimize`, `maximize`, `restore`, `close`, `focus` and `setTitle` act on the main window.
+
 Each method returns a `Promise<boolean>`. Windows declared in `pulsar.json` are
 just start windows — create more at runtime:
 

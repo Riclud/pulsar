@@ -31,7 +31,11 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.view.WindowManager;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.MediaController;
@@ -493,6 +497,34 @@ public class PulsarActivity extends QtActivity {
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> messageResult(token, false))
                 .setOnCancelListener((dialog) -> messageResult(token, false))
                 .show());
+    }
+
+    private Drawable immersiveBackground;
+
+    /** Hides the status and navigation bars (they come back with a swipe from the edge) or shows them again. */
+    public void setImmersive(boolean on) {
+        runOnUiThread(() -> {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+
+            if (controller == null) return;
+
+            // The strip the bars leave behind (and the camera cutout) must not show the app's colour.
+            if (on && immersiveBackground == null) immersiveBackground = getWindow().getDecorView().getBackground();
+
+            getWindow().getDecorView().setBackground(on ? new ColorDrawable(Color.BLACK) : immersiveBackground);
+            attributes.layoutInDisplayCutoutMode = on
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            getWindow().setAttributes(attributes);
+
+            if (on) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            } else {
+                controller.show(WindowInsets.Type.systemBars());
+            }
+        });
     }
 
     public void showToast(String text) {

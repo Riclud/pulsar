@@ -631,6 +631,8 @@ await panel.setAlwaysOnTop(true)
 await panel.destroy() // закрыть и освободить окно
 ```
 
+На Android `setFullscreen(true)` прячет строку состояния и панель навигации (свайп от края показывает их на миг), `false` возвращает их; `show`, `hide`, `minimize`, `maximize`, `restore`, `close`, `focus` и `setTitle` действуют на главное окно.
+
 Каждый метод возвращает `Promise<boolean>`. Окна из `pulsar.json` — лишь
 стартовые; остальные можно создавать в рантайме:
 
