@@ -587,6 +587,8 @@ ApplicationWindow {
 
         Image {
             property var pulsarMeta: null
+            // Phone photos are stored sideways with an EXIF turn; show them upright.
+            autoTransform: true
         }
     }
 
@@ -1854,9 +1856,11 @@ ApplicationWindow {
                 }
             }
 
-            Item {
+            // A layout, so a child with `fill` takes the whole frame like it does in a Column.
+            ColumnLayout {
                 id: zoomContent
 
+                spacing: 0
                 width: zoomRoot.width
                 height: zoomRoot.height
                 transformOrigin: Item.TopLeft
@@ -1938,12 +1942,27 @@ ApplicationWindow {
 
                 gesturePolicy: TapHandler.ReleaseWithinBounds
 
-                onSingleTapped: view.emitNodeEvent(zoomRoot.nodeData, "tap")
+                // A tap waits out the double-tap interval, so the first half of a double tap is not reported.
+                onTapped: {
+                    if (tapCount === 1 && zoomRoot.maxZoom > zoomRoot.minZoom)
+                        tapWait.restart();
+                    else if (tapCount === 1)
+                        view.emitNodeEvent(zoomRoot.nodeData, "tap");
+                }
                 onDoubleTapped: function (point) {
+                    tapWait.stop();
+
                     const out = zoomRoot.scaleNow > zoomRoot.minZoom + 0.001;
 
                     zoomRoot.zoomAt(out ? zoomRoot.minZoom : Math.min(zoomRoot.doubleTapZoom, zoomRoot.maxZoom), point.position.x, point.position.y, true);
                 }
+            }
+
+            Timer {
+                id: tapWait
+
+                interval: Qt.styleHints.mouseDoubleClickInterval
+                onTriggered: view.emitNodeEvent(zoomRoot.nodeData, "tap")
             }
 
             // The end of a pinch tells the app the settled scale.
