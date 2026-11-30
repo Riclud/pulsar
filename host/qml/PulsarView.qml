@@ -2022,10 +2022,11 @@ ApplicationWindow {
     function clickDetails(path) {
         const mods = view.nativeRenderer ? view.nativeRenderer.keyboardModifiers() : 0;
         const now = Date.now();
-        const double = path === view.lastClickPath && now - view.lastClickAT < Application.styleHints.mouseDoubleClickInterval;
+        // Not named `double`: Qt 6.9's QML engine (the Android build) reserves the word.
+        const doubled = path === view.lastClickPath && now - view.lastClickAT < Application.styleHints.mouseDoubleClickInterval;
 
         // A third quick click starts a new pair instead of counting as another double.
-        view.lastClickPath = double ? "" : path;
+        view.lastClickPath = doubled ? "" : path;
         view.lastClickAT = now;
 
         return {
@@ -2033,7 +2034,7 @@ ApplicationWindow {
             shift: (mods & Qt.ShiftModifier) !== 0,
             alt: (mods & Qt.AltModifier) !== 0,
             meta: (mods & Qt.MetaModifier) !== 0,
-            double: double
+            double: doubled
         };
     }
 
