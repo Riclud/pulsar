@@ -947,7 +947,7 @@ void Bridge::handleObject(const QJsonObject &obj)
     }
 
     if (!hasId) {
-        // Bun supervision: the bridge reports a dead Bun runtime here.
+        // Engine supervision: the bridge reports a dead runtime here.
         if (notifyMethod == QLatin1String("__crash")) {
             crashed_ = true;
 

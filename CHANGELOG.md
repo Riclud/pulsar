@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Bun is no longer an engine: apps that need Node or Bun APIs run on **nerv** (the default
+  external engine), and a manifest that still says `"runtime": { "desktop": "bun" }` runs on
+  nerv too. nerv ships into the build as `bin/nerv` (was `bin/node`), the bridge starts it
+  through `PULSAR_ENGINE_BIN` (was `BUN_BIN`), and `main.bun.ts` entries are found as nerv
+  entries.
+- The desktop engine default moved from Bun to nerv; QuickJS apps still ship without an
+  engine. `pulsar check` reports the nerv binary instead of the Bun version.
 - The engine-side runtime (protocol, transports, platform adapters, capability
   implementations and their tests) moved out of this repo into the nerv checkout as
   `packages/pulsar-runtime`. Pulsar keeps the host, the SDK and the CLI; `PULSAR_NERV_ROOT`

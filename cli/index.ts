@@ -27,7 +27,6 @@ import {
 } from "../core/sdk/manifest.ts"
 import { compileAppShaders, watchAppShaders } from "./shaders.ts"
 import {
-  bunCommand,
   bundledToolchain,
   cliVersion,
   findBridge,
@@ -35,7 +34,7 @@ import {
   findLauncher,
   installDependencies,
   linkSdk,
-  nervBinary,
+  engineBinary,
   nervRoot,
   platformId,
   pulsarRoot,
@@ -102,7 +101,7 @@ const runtimeFor = (target: BuildTarget, manifest: AppManifest | null): RuntimeK
 
 /**
  * Picks the engine for a desktop build. QuickJS is the default, so the app
- * ships without Bun; Bun is bundled only when the code imports Node or Bun
+ * ships without an engine; nerv is picked when the code imports Node or Bun
  * APIs, or when the manifest or `--runtime` asks for it.
  */
 const chooseDesktopEngine = async (
@@ -110,24 +109,14 @@ const chooseDesktopEngine = async (
   manifest: AppManifest | null,
 ): Promise<{ engine: RuntimeKind; entry: string; reasons: string[] }> => {
   const flag = flagValue("--runtime")
-  const forced =
-    flag === "bun" || flag === "quickjs" || flag === "node" || flag === "nerv" ? flag : explicitRuntime(manifest, "desktop")
+  const forced = flag === "quickjs" || flag === "node" || flag === "nerv" ? flag : explicitRuntime(manifest, "desktop")
 
-  // nerv runs the same sources Bun would, so it takes the Bun entry.
   if (forced === "nerv") {
-    return { engine: "nerv", entry: resolveEntry(appDir, manifest, "desktop", "bun"), reasons: [] }
+    return { engine: "nerv", entry: resolveEntry(appDir, manifest, "desktop", "nerv"), reasons: [] }
   }
 
   if (forced === "node") {
     return { engine: "node", entry: resolveEntry(appDir, manifest, "desktop", "node"), reasons: [] }
-  }
-
-  if (forced === "bun") {
-    return {
-      engine: "bun",
-      entry: resolveEntry(appDir, manifest, "desktop", "bun"),
-      reasons: ["the manifest or --runtime asks for it"],
-    }
   }
 
   const entry = resolveEntry(appDir, manifest, "desktop", "quickjs")
@@ -146,7 +135,7 @@ const chooseDesktopEngine = async (
     process.exit(1)
   }
 
-  return { engine: "bun", entry: resolveEntry(appDir, manifest, "desktop", "bun"), reasons: violations }
+  return { engine: "nerv", entry: resolveEntry(appDir, manifest, "desktop", "nerv"), reasons: violations }
 }
 
 const describeVideo = (video: boolean, target: "desktop" | "android" = "desktop"): void => {
@@ -183,7 +172,7 @@ const quickjsBundleText = async (entry: string, assembly: string, sourcemap = fa
 
 /** The nerv binary to run: `PULSAR_NERV`, a build next to the checkout, or `nerv` on the PATH. */
 const findNerv = (): string => {
-  const nerv = process.env.PULSAR_NERV ?? nervBinary() ?? Bun.which("nerv")
+  const nerv = engineBinary()
 
   if (!nerv) {
     console.error("pulsar: the app asks for nerv, but nerv is not on the PATH; set PULSAR_NERV to its binary")
@@ -365,10 +354,10 @@ const bundleForNode = async (
   return result.outputs[0]!.text()
 }
 
-/** Says which engine the build uses, and why Bun is bundled when it is. */
+/** Says which engine the build uses, and why nerv is bundled when it is. */
 const describeEngine = (chosen: { engine: RuntimeKind; reasons: string[] }): void => {
   if (chosen.engine === "quickjs") {
-    ui.detail("engine", "QuickJS, Bun is not bundled")
+    ui.detail("engine", "QuickJS, no engine is bundled")
 
     return
   }
@@ -379,19 +368,11 @@ const describeEngine = (chosen: { engine: RuntimeKind; reasons: string[] }): voi
     return
   }
 
-  if (chosen.engine === "nerv") {
-    ui.detail("engine", "nerv from this machine, bundled into the app")
-
-    return
-  }
-
-  ui.detail("engine", "Bun, bundled into the app (adds about 40 MB)")
+  ui.detail("engine", "nerv from this machine, bundled into the app")
 
   for (const reason of chosen.reasons.slice(0, 5)) ui.note(`  because of ${reason}`)
 
   if (chosen.reasons.length > 5) ui.note(`  and ${chosen.reasons.length - 5} more`)
-
-  ui.note('to drop Bun, use Pulsar APIs there; to keep it quietly, set "runtime": { "desktop": "bun" }')
 }
 
 const BUN_GLOBAL = /(^|[^.\w])Bun\.[a-zA-Z]/m
@@ -629,30 +610,29 @@ const runDesktop = async (appDir: string, watchMode: boolean): Promise<void> => 
   const control = watchMode ? startDesktopControl(appDir, manifest?.name ?? basename(appDir)) : null
   const controlEnv = control ? { PULSAR_DEV_URL: control.url } : {}
 
-  // The external engines run the runtime's sources from the nerv checkout; the
-  // bridge starts the engine on PULSAR_RUNTIME_ENTRY.
-  if (chosen.engine === "bun" || chosen.engine === "nerv") {
-    const bun = chosen.engine === "nerv" ? { path: findNerv(), env: process.env } : bunCommand()
+  // nerv runs the runtime's sources from the nerv checkout; the bridge starts
+  // it on PULSAR_RUNTIME_ENTRY.
+  if (chosen.engine === "nerv") {
     const child = Bun.spawn([host], {
       stdio: ["inherit", "inherit", "inherit"],
       env: {
-        ...bun.env,
+        ...process.env,
         ...controlEnv,
-        BUN_BIN: bun.path,
+        PULSAR_ENGINE_BIN: findNerv(),
         PULSAR_APP: appDir,
         PULSAR_ROOT: pulsarRoot(),
         PULSAR_RUNTIME_ENTRY: runtimeEntry(),
         ...(watchMode ? { PULSAR_WATCH: "1" } : {}),
       },
     })
-    const stopBun = () => {
+    const stopEngine = () => {
       child.kill()
       control?.stop()
       process.exit(130)
     }
 
-    process.on("SIGINT", stopBun)
-    process.on("SIGTERM", stopBun)
+    process.on("SIGINT", stopEngine)
+    process.on("SIGTERM", stopEngine)
 
     const code = await child.exited
 
@@ -793,7 +773,10 @@ const doctor = () => {
   else if (toolchain !== version) lines.push(`warn  toolchain: ${toolchain} != CLI ${version} (run \`pulsar update\`)`)
   else lines.push(`ok    toolchain: ${toolchain}`)
 
-  lines.push(`ok    bun: ${Bun.version ?? "unknown"}`)
+  const engine = engineBinary()
+
+  if (engine) lines.push(`ok    engine: ${engine}`)
+  else lines.push("warn  engine: nerv is not on the PATH (PULSAR_NERV or a build next to PULSAR_NERV_ROOT)")
 
   const qt = spawnSync("pkg-config", ["--modversion", "Qt6Core"], { encoding: "utf8" })
 
@@ -1084,20 +1067,12 @@ const build = async () => {
   const packNode = async () => {
     ui.step("bundle the app")
 
-    const nerv = chosen.engine === "nerv"
-    const nodeBinary = nerv ? findNerv() : findNode()
+    const nodeBinary = findNode()
 
-    if (!nerv) warnSharedNode(nodeBinary)
+    warnSharedNode(nodeBinary)
 
     const native = nativePackages(appDir)
-
-    // Native addons cannot be loaded by nerv.
-    if (nerv && native.external.length > 0) {
-      ui.error(`nerv cannot load native packages (${native.external.join(", ")}); build with Bun or Node`)
-      process.exit(1)
-    }
-
-    const script = await bundleForNode(chosen.entry, assembly, native.external, nerv ? "bun" : "node")
+    const script = await bundleForNode(chosen.entry, assembly, native.external, "node")
 
     if (script === null) process.exit(1)
 
@@ -1106,7 +1081,6 @@ const build = async () => {
     await pack([
       { path: "bin/qml-host", data: readFileSync(host) },
       { path: "bin/bridge", data: readFileSync(bridge) },
-      // The launcher starts bin/node on runtime.mjs; nerv takes that slot.
       { path: process.platform === "win32" ? "bin/node.exe" : "bin/node", data: readFileSync(nodeBinary) },
       { path: "runtime.mjs", data: Buffer.from(script) },
       ...native.folders.flatMap((folder) => folderEntries(join(appDir, folder), folder)),
@@ -1114,55 +1088,37 @@ const build = async () => {
     ])
   }
 
-  if (chosen.engine === "node" || chosen.engine === "nerv") {
-    try {
-      await packNode()
-    } finally {
-      rmSync(assembly, { recursive: true, force: true })
+  const packNerv = async () => {
+    ui.step("bundle the app")
+
+    const nervEngine = findNerv()
+    const native = nativePackages(appDir)
+
+    // Native addons cannot be loaded by nerv.
+    if (native.external.length > 0) {
+      ui.error(`nerv cannot load native packages (${native.external.join(", ")})`)
+      process.exit(1)
     }
 
-    return
-  }
+    const script = await bundleForNode(chosen.entry, assembly, native.external, "bun")
 
-  try {
-    // One entry pulls the runtime and the app into a single module graph, so
-    // App.current and the capability registry are shared, then wires the host.
-    const spec = (p: string) => JSON.stringify(p.replace(/\\/g, "/"))
-    const entryPath = join(assembly, "entry.ts")
+    if (script === null) process.exit(1)
 
-    writeFileSync(
-      entryPath,
-      [
-        `process.env.PULSAR_BUNDLED = "1";`,
-        `globalThis.__PULSAR_SDK_VERSION = ${JSON.stringify(cliVersion())};`,
-        `const { wireApp } = await import(${spec(runtimeTs)});`,
-        `await import(${spec(chosen.entry)});`,
-        `wireApp();`,
-        ``,
-      ].join("\n"),
-    )
-
-    const runtimeOut = join(assembly, process.platform === "win32" ? "runtime.exe" : "runtime")
-    const compile = await runStage(
-      "compile the runtime",
-      bunCommand().path,
-      ["build", entryPath, "--compile", "--outfile", runtimeOut],
-      { cwd: appDir, env: bunCommand().env },
-    )
-
-    if (compile.status !== 0 || !existsSync(runtimeOut)) process.exit(1)
-
-    // The outer binary is the Qt-free launcher; it extracts the payload and
-    // exec()s the bundled host (which loads the bundled Qt via its RPATH).
     await pack([
       { path: "bin/qml-host", data: readFileSync(host) },
       { path: "bin/bridge", data: readFileSync(bridge) },
-      { path: "runtime", data: readFileSync(runtimeOut) },
+      // The launcher starts bin/nerv on runtime.mjs.
+      { path: process.platform === "win32" ? "bin/nerv.exe" : "bin/nerv", data: readFileSync(nervEngine) },
+      { path: "runtime.mjs", data: Buffer.from(script) },
+      ...native.folders.flatMap((folder) => folderEntries(join(appDir, folder), folder)),
       ...collectPayload(appDir, manifest, basename(outDir)),
     ])
-  } finally {
-    rmSync(assembly, { recursive: true, force: true })
   }
+
+  if (chosen.engine === "node") await packNode()
+  if (chosen.engine === "nerv") await packNerv()
+
+  rmSync(assembly, { recursive: true, force: true })
 }
 
 /** Legacy alias: scaffold the default template into the current directory. */
@@ -1184,8 +1140,8 @@ const COMMANDS: Array<[string, Array<[string, string]>]> = [
   [
     "Build",
     [
-      ["build", "build one file (--target desktop|android|ios, --runtime bun|quickjs|node, --slim)"],
-      ["check", "show the engine a build uses and whether Bun is bundled"],
+      ["build", "build one file (--target desktop|android|ios, --runtime nerv|quickjs|node, --slim)"],
+      ["check", "show the engine a build uses and whether an engine is bundled"],
     ],
   ],
   [

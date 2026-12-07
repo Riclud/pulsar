@@ -245,7 +245,7 @@ blobs through control.
 The bridge is runtime-agnostic:
 
 - `PULSAR_RUNTIME` — a standalone runtime binary; the bridge runs it directly;
-- otherwise `BUN_BIN` (default `bun`) + `PULSAR_RUNTIME_ENTRY` (the runtime entry of the pulsar-runtime package, `PULSAR_NERV_ROOT/packages/pulsar-runtime/src/runtime/main.ts`).
+- otherwise `PULSAR_ENGINE_BIN` (default `nerv`) + `PULSAR_RUNTIME_ENTRY` (the runtime entry of the pulsar-runtime package, `PULSAR_NERV_ROOT/packages/pulsar-runtime/src/runtime/main.ts`).
 
 A new runtime needs an entry that wires `Transport` + `App` (like
 the runtime entry) and a way to start it.

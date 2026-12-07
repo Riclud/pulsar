@@ -16,7 +16,7 @@ import { App, Column, Text } from "../core/sdk/index.ts"
 import { sceneSteps, view } from "../tests/fuzz/scene.ts"
 import { startDrive, type DriveSession, type DriveStep } from "./lib/devdrive.ts"
 import { prebuilt, runPool, testJobs } from "./lib/pool.ts"
-import { runtimeEntry } from "../cli/core.ts"
+import { engineBinary, runtimeEntry } from "../cli/core.ts"
 
 const root = resolve(import.meta.dir, "..")
 const binary = join(root, "build", "bin", process.platform === "win32" ? "qml-host.exe" : "qml-host")
@@ -243,6 +243,7 @@ const runSeed = async (seed: number): Promise<Outcome> => {
         ...process.env,
         PULSAR_APP: dir,
         PULSAR_RUNTIME_ENTRY: runtimeEntry(),
+        PULSAR_ENGINE_BIN: engineBinary() ?? "",
         PULSAR_DEV_URL: drive.url,
         PULSAR_TRANSITION: TRANSITION,
         QT_QPA_PLATFORM: "offscreen",

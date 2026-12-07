@@ -136,7 +136,7 @@ pulsar <command>
   update         update the CLI to the latest release
   dev            run with live reload (watch sources)
   run            run the app in the current directory
-  build          build a single-file executable (--target desktop|android|ios|portable, --runtime bun|quickjs)
+  build          build a single-file executable (--target desktop|android|ios|portable, --runtime nerv|quickjs|node)
   check          show the engine a build uses and whether Bun is bundled
   doctor         check the toolchain (host, bridge, Qt, Bun)
   version        print the version
@@ -158,33 +158,32 @@ your app and (unless `--slim`) the Qt runtime. Run it directly: `./dist/<name>`.
 
 ### Engines
 
-A desktop app runs on **QuickJS** unless its code needs **Bun**. Pulsar decides
-when you build, and `pulsar dev`, `pulsar run` and `pulsar build` always use the
-same engine:
+A desktop app runs on **QuickJS** unless its code needs an engine's Node or Bun
+APIs; then it runs on **nerv**. Pulsar decides when you build, and `pulsar dev`,
+`pulsar run` and `pulsar build` always use the same engine:
 
-| The app                                                   | Engine  | Bun in the app |
-| --------------------------------------------------------- | ------- | -------------- |
-| Uses Pulsar APIs and npm packages in plain JavaScript     | QuickJS | no             |
-| Imports Node or Bun APIs: `fs`, `child_process`, `bun:sqlite`, the `Bun` global | Bun | yes, about 40 MB compressed |
+| The app                                                   | Engine  | nerv in the app |
+| --------------------------------------------------------- | ------- | --------------- |
+| Uses Pulsar APIs and npm packages in plain JavaScript     | QuickJS | no              |
+| Imports Node or Bun APIs: `fs`, `child_process`, `bun:sqlite`, the `Bun` global | nerv | yes, bundled |
 
 `pulsar check` shows the choice before you build, and why:
 
 ```
-  engine: Bun, bundled into the app (adds about 40 MB)
+  engine: nerv from this machine, bundled into the app
     because of fs (from src/main.ts)
-  to drop Bun, use Pulsar APIs in those places; to keep it quietly, set "runtime": { "desktop": "bun" }
 ```
 
-Set `"runtime": { "desktop": "bun" }` or `"quickjs"` in `pulsar.json`, or pass
-`--runtime`, to choose yourself. With `"compat": "portable"`, which apps that target
-Android use, Node and Bun imports are an error instead.
+Set `"runtime": { "desktop": "nerv" }` or `"quickjs"` in `pulsar.json`, or pass
+`--runtime`, to choose yourself. A manifest that still says `"bun"` runs on nerv.
+With `"compat": "portable"`, which apps that target Android use, Node and Bun
+imports are an error instead.
 
-`--runtime nerv` swaps Bun for nerv, a smaller runtime that has the Node modules,
-the `Bun` global and `bun:sqlite`. `pulsar build` ships the `nerv` found in
-`PULSAR_NERV`, built next to `PULSAR_NERV_ROOT` (default a sibling `nerv`
-checkout, which also carries the runtime sources), or on the PATH, with the app
-bundled into one script. Apps with native npm packages cannot use it, and the
-build says so.
+nerv is a smaller runtime that has the Node modules, the `Bun` global and
+`bun:sqlite`. `pulsar build` ships the `nerv` found in `PULSAR_NERV`, built next
+to `PULSAR_NERV_ROOT` (default a sibling `nerv` checkout, which also carries the
+runtime sources), or on the PATH, with the app bundled into one script. Apps
+with native npm packages cannot use it, and the build says so.
 
 Install packages with npm, pnpm, yarn or Bun as you like. When `node_modules` is
 missing, `pulsar dev` and `pulsar build` install them with the manager whose lock
@@ -198,7 +197,7 @@ chosen engine, then `main.ts`; on Android it looks for `main.android.ts` and
 ```ts
 import { platform } from "pulsar"
 
-const { os, kind, engine } = platform() // "linux" | "darwin" | "win32" | "android" | "ios", "desktop" | "mobile", "bun" | "quickjs"
+const { os, kind, engine } = platform() // "linux" | "darwin" | "win32" | "android" | "ios", "desktop" | "mobile", "nerv" | "quickjs" | "node"
 ```
 
 Apps get the in-app video player (FFmpeg, about 20 MB) only when they use `media`,
@@ -441,7 +440,7 @@ One file drives the app config and packaging.
 | `protocols`        | Custom URL schemes (deep links) the app handles.                                                                                                               |
 | `fileAssociations` | File types the app opens: `ext` (without the dot), `mime`, `name`.                                                                                             |
 | `singleInstance`   | Forward a second launch to the running instance and exit (default `false`).                                                                                    |
-| `runtime`          | Engine per target, such as `{ "desktop": "bun" }`. See [Engines](#engines).                                         |
+| `runtime`          | Engine per target, such as `{ "desktop": "nerv" }`. See [Engines](#engines).                                        |
 | `video`            | Bundle the in-app video player in desktop builds. Defaults to whether the app uses `media`.                        |
 | `ignore`           | Extra paths left out of builds, in `.gitignore` syntax.                                                                                                        |
 
@@ -1604,7 +1603,7 @@ builds on Linux, macOS and Windows and packages Qt per platform (`ldd` on Linux,
 [ launcher ][ payload container, each file zstd-compressed ][ payload offset + magic ]
              ├─ bin/qml-host, bin/qt.conf
              ├─ runtime.js               (QuickJS bundle: runtime + app + SDK)
-             │  or bin/bridge + runtime  (Bun standalone, for apps that need Bun)
+             │  or bin/bridge + bin/nerv + runtime.mjs  (nerv bundle, for apps that need Node or Bun APIs)
              ├─ app/…                     (QML, assets, manifest)
              └─ lib/Qt/…                  (bundled Qt, Linux/macOS)
                                           or Qt DLLs beside the host on Windows

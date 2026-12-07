@@ -29,14 +29,16 @@ export interface FileAssociation {
 }
 
 export type Target = "desktop" | "android" | "ios"
-export type RuntimeKind = "bun" | "quickjs" | "node" | "nerv"
+export type RuntimeKind = "quickjs" | "node" | "nerv"
+/** What a manifest may ask for: "bun" still parses, and runs on nerv. */
+export type RuntimeAsk = RuntimeKind | "bun"
 export type Compat = "portable" | "desktop"
 
 export interface RuntimeConfig {
-  default?: RuntimeKind
-  desktop?: RuntimeKind
-  android?: RuntimeKind
-  ios?: RuntimeKind
+  default?: RuntimeAsk
+  desktop?: RuntimeAsk
+  android?: RuntimeAsk
+  ios?: RuntimeAsk
 }
 
 /** The application manifest. One pulsar.json drives config and packaging. */
@@ -108,7 +110,8 @@ export const validateManifest = (manifest: unknown): string[] => {
   }
 
   for (const [key, value] of Object.entries(env)) {
-    if (key === "" || key.includes("=") || key.includes("\0")) problems.push(`"env" has an invalid name: ${JSON.stringify(key)}`)
+    if (key === "" || key.includes("=") || key.includes("\0"))
+      problems.push(`"env" has an invalid name: ${JSON.stringify(key)}`)
     if (typeof value !== "string") problems.push(`"env.${key}" must be a string`)
   }
 
@@ -165,12 +168,21 @@ export const manifestTargets = (manifest: AppManifest | null): Target[] => {
 
 /** Runtime the manifest asks for on a target, if it asks at all. */
 export const explicitRuntime = (manifest: AppManifest | null, target: Target): RuntimeKind | undefined => {
-  return manifest?.runtime?.[target] ?? manifest?.runtime?.default
+  const asked: RuntimeAsk | undefined = manifest?.runtime?.[target] ?? manifest?.runtime?.default
+
+  // Manifests that still ask for Bun run on nerv instead.
+  if (asked === "bun") return "nerv"
+
+  return asked
 }
 
-/** Runtime for a target, defaulting to bun on desktop and quickjs on mobile. */
+/** Runtime for a target, defaulting to nerv on desktop and quickjs on mobile. */
 export const manifestRuntime = (manifest: AppManifest | null, target: Target): RuntimeKind => {
-  return manifest?.runtime?.[target] ?? manifest?.runtime?.default ?? (target === "desktop" ? "bun" : "quickjs")
+  const asked: RuntimeAsk | undefined = manifest?.runtime?.[target] ?? manifest?.runtime?.default
+
+  if (asked === "bun") return "nerv"
+
+  return asked ?? (target === "desktop" ? "nerv" : "quickjs")
 }
 
 /** Portability mode, defaulting to portable when a mobile target is listed. */

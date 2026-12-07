@@ -126,7 +126,7 @@ int main(int argc, char **argv)
     app.setApplicationName(QStringLiteral("pulsar-bridge"));
 
     const QString runtimeBin = qEnvironmentVariable("PULSAR_RUNTIME");
-    const QString bunBin = qEnvironmentVariable("BUN_BIN", QStringLiteral("bun"));
+    const QString engineBin = qEnvironmentVariable("PULSAR_ENGINE_BIN", QStringLiteral("nerv"));
 
     QString program;
     QStringList arguments;
@@ -134,18 +134,24 @@ int main(int argc, char **argv)
     if (!runtimeBin.isEmpty()) {
         program = runtimeBin;
 
-        // A Node runtime runs one bundled script next to it.
+        // A bundled runtime runs one script next to it.
         const QString script = qEnvironmentVariable("PULSAR_RUNTIME_SCRIPT");
 
         if (!script.isEmpty())
             arguments << script;
     } else {
-        program = bunBin;
+        program = engineBin;
 
         // The runtime sources live in the nerv checkout; the caller names them.
         const QString entry = qEnvironmentVariable("PULSAR_RUNTIME_ENTRY");
 
-        arguments << (entry.isEmpty() ? QDir(projectRoot).filePath(QStringLiteral("core/runtime/main.ts")) : entry);
+        if (entry.isEmpty()) {
+            std::fprintf(stderr, "bridge: PULSAR_RUNTIME_ENTRY is not set\n");
+            reportCrash("unknown", -1);
+            return 1;
+        }
+
+        arguments << entry;
     }
 
     // Deliberately leaked: it must outlive the detached stdin thread. The

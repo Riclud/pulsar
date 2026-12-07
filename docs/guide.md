@@ -389,7 +389,8 @@ pulsar build                  # dist/<name>, one executable
 pulsar build --target android # dist/<name>.apk
 ```
 
-Desktop builds bundle the Bun runtime and, unless you pass `--slim`, Qt. Android
+Desktop builds bundle the engine the app needs (QuickJS apps ship without one,
+others bundle nerv) and, unless you pass `--slim`, Qt. Android
 builds use QuickJS and compile the app into an APK; the first build downloads
 the Android toolchain once.
 

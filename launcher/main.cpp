@@ -250,7 +250,7 @@ void extract(std::ifstream &file, uint64_t offset, const fs::path &root)
     }
 
 #ifndef _WIN32
-    for (const char *rel : {"bin/qml-host", "bin/bridge", "bin/node", "runtime"})
+    for (const char *rel : {"bin/qml-host", "bin/bridge", "bin/nerv", "bin/node", "runtime"})
         fs::permissions(root / rel,
                         fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec,
                         fs::perm_options::add, ec);
@@ -314,7 +314,11 @@ int main(int argc, char **argv)
         setEnv("PULSAR_QUICKJS_BUNDLE", (root / "runtime.js").string());
 
     if (fs::exists(root / "runtime.mjs", ec)) {
-        setEnv("PULSAR_RUNTIME", (root / "bin" / (std::string("node") + kExe)).string());
+        // Apps built for nerv (or legacy Node builds) ship one bundled script.
+        const fs::path nerv = root / "bin" / (std::string("nerv") + kExe);
+        const fs::path node = root / "bin" / (std::string("node") + kExe);
+
+        setEnv("PULSAR_RUNTIME", (fs::exists(nerv, ec) ? nerv : node).string());
         setEnv("PULSAR_RUNTIME_SCRIPT", (root / "runtime.mjs").string());
     }
 

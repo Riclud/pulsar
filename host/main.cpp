@@ -2026,9 +2026,9 @@ int main(int argc, char **argv)
                          }
                      });
 
-    // Bun supervision: the bridge reports if the runtime dies.
+    // Engine supervision: the bridge reports if the runtime dies.
     QObject::connect(bridge, &Bridge::crashed, &app, [](const QString &kind, int code) {
-        qWarning().noquote() << "bun crashed: kind=" << kind << "code=" << code;
+        qWarning().noquote() << "engine crashed: kind=" << kind << "code=" << code;
         appendCrashLog(QStringLiteral("runtime crashed: ") + kind + QStringLiteral(" code=") + QString::number(code));
     });
 

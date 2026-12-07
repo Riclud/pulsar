@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  explicitRuntime,
   manifestCompat,
   manifestRuntime,
   manifestTargets,
@@ -67,9 +68,9 @@ describe("resolveWindows", () => {
 })
 
 describe("target policy", () => {
-  test("defaults to desktop with bun and desktop compat", () => {
+  test("defaults to desktop with nerv and desktop compat", () => {
     expect(manifestTargets(null)).toEqual(["desktop"])
-    expect(manifestRuntime(null, "desktop")).toBe("bun")
+    expect(manifestRuntime(null, "desktop")).toBe("nerv")
     expect(manifestCompat(null)).toBe("desktop")
   })
 
@@ -90,6 +91,13 @@ describe("target policy", () => {
     expect(manifestRuntime(value, "android")).toBe("quickjs")
     expect(manifestCompat(value)).toBe("portable")
   })
+
+  test("a manifest that still asks for Bun runs on nerv", () => {
+    const value: AppManifest = { runtime: { desktop: "bun", default: "bun" } }
+
+    expect(explicitRuntime(value, "desktop")).toBe("nerv")
+    expect(manifestRuntime(value, "desktop")).toBe("nerv")
+  })
 })
 
 describe("validateManifest", () => {
@@ -98,7 +106,9 @@ describe("validateManifest", () => {
   })
 
   test("accepts string env values, including empty ones", () => {
-    expect(validateManifest({ video: true, env: { QT_FFMPEG_DECODING_HW_DEVICE_TYPES: "none", EMPTY: "" } })).toEqual([])
+    expect(validateManifest({ video: true, env: { QT_FFMPEG_DECODING_HW_DEVICE_TYPES: "none", EMPTY: "" } })).toEqual(
+      [],
+    )
   })
 
   test("rejects a manifest that is not an object", () => {

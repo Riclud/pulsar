@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileS
 import { tmpdir } from "os"
 import { join, resolve } from "path"
 import { bundleRuntime } from "../cli/android.ts"
-import { runtimeEntry } from "../cli/core.ts"
+import { engineBinary, runtimeEntry } from "../cli/core.ts"
 import { startDrive, type DriveStep } from "./lib/devdrive.ts"
 import { edgeProblem, inertiaProblem } from "./lib/inertia-checks.ts"
 import { prebuilt, runPool, testJobs } from "./lib/pool.ts"
@@ -1508,7 +1508,9 @@ const runScenario = async (scenario: Scenario): Promise<Outcome> => {
         PULSAR_TEST_URL: `http://127.0.0.1:${server.port}/blob`,
         ...scenario.env,
         PULSAR_APP: dir,
-        PULSAR_RUNTIME_ENTRY: runtimeEntry(),
+        // The desktop scenarios run the runtime's sources from the nerv checkout;
+        // the in-process QuickJS host bundles them instead.
+        ...(scenario.desktop ? { PULSAR_RUNTIME_ENTRY: runtimeEntry(), PULSAR_ENGINE_BIN: engineBinary() ?? "" } : {}),
         PULSAR_DEBUG: "1",
         QT_QPA_PLATFORM: "offscreen",
         AUTO_QUIT_MS: "1500",

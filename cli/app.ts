@@ -57,7 +57,7 @@ export const resolveEntry = (
   appDir: string,
   manifest: AppManifest | null,
   target: BuildTarget,
-  engine: RuntimeKind = target === "desktop" ? "bun" : "quickjs",
+  engine: RuntimeKind = target === "desktop" ? "nerv" : "quickjs",
 ): string => {
   const base = manifest?.main ?? (existsSync(join(appDir, "main.tsx")) ? "main.tsx" : "main.ts")
   const dir = dirname(base)
@@ -65,7 +65,7 @@ export const resolveEntry = (
   const ext = [".tsx", ".ts", ".js"].find((value) => file.endsWith(value)) ?? ""
   const stem = ext ? file.slice(0, -ext.length) : file
   const platform = target === "desktop" ? ".desktop" : target === "android" ? ".android" : ".portable"
-  const suffixes = [platform, `.${engine}`]
+  const suffixes = [platform, `.${engine}`, ...(engine === "nerv" ? [".bun"] : [])]
 
   const candidates = [
     ...suffixes.map((suffix) => join(appDir, dir, `${stem}${suffix}${ext || ".ts"}`)),

@@ -41,6 +41,11 @@ export const nervBinary = (): string | null => {
   return existsSync(binary) ? binary : null
 }
 
+/** The nerv engine binary: `PULSAR_NERV`, a build next to the checkout, or the PATH. */
+export const engineBinary = (): string | null => {
+  return process.env.PULSAR_NERV ?? nervBinary() ?? Bun.which("nerv") ?? null
+}
+
 /**
  * Links the nerv runtime package into this repo's node_modules, so tests and
  * tooling resolve `pulsar-runtime` like an installed package.

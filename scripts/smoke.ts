@@ -7,12 +7,16 @@ import { AsyncLocalStorage } from "async_hooks"
 import { basename, join, resolve } from "path"
 import { prebuilt, runPool, testJobs } from "./lib/pool.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
-import { linkNervRuntime, runtimeEntry } from "../cli/core.ts"
+import { engineBinary, linkNervRuntime, runtimeEntry } from "../cli/core.ts"
 
 linkNervRuntime()
 
 // Every host this script starts runs the runtime's sources from the nerv checkout.
 process.env.PULSAR_RUNTIME_ENTRY = runtimeEntry()
+
+const nerv = engineBinary()
+
+if (nerv) process.env.PULSAR_ENGINE_BIN = nerv
 
 const root = resolve(import.meta.dir, "..")
 const host = join(root, "build", "bin", process.platform === "win32" ? "qml-host.exe" : "qml-host")
@@ -167,7 +171,7 @@ const steps: Step[] = [
       })
 
       check(log, "NOTIFY __config")
-      check(log, "HELLO runtime= bun")
+      check(log, "HELLO runtime= nerv")
       check(log, "DATA stream= 1 len= 13")
       check(log, "STORE name = QVariant(QString, tick 0)")
       check(log, "STORE name = QVariant(QString, tick 1)")
@@ -175,9 +179,9 @@ const steps: Step[] = [
     },
   },
   {
-    name: "Bun supervision",
+    name: "Engine supervision",
     run: async () => {
-      // Bun supervision: a dying runtime must be detected and reported by the host.
+      // Engine supervision: a dying runtime must be detected and reported by the host.
       await runHost({
         PULSAR_DEBUG: "1",
         QT_QPA_PLATFORM: "offscreen",
@@ -185,7 +189,7 @@ const steps: Step[] = [
         AUTO_QUIT_MS: "6000",
         QT_LOG_FILE: crashLog,
       })
-      check(crashLog, "bun crashed")
+      check(crashLog, "engine crashed")
     },
   },
   {
