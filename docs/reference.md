@@ -136,7 +136,7 @@ pulsar <command>
   update         update the CLI to the latest release
   dev            run with live reload (watch sources)
   run            run the app in the current directory
-  build          build a single-file executable (--target desktop|android|ios|portable, --runtime nerv|quickjs|node)
+  build          build a single-file executable (--target desktop|android|ios|portable, --runtime nerv|quickjs)
   check          show the engine a build uses and whether Bun is bundled
   doctor         check the toolchain (host, bridge, Qt, Bun)
   version        print the version
@@ -182,8 +182,9 @@ imports are an error instead.
 nerv is a smaller runtime that has the Node modules, the `Bun` global and
 `bun:sqlite`. `pulsar build` ships the `nerv` found in `PULSAR_NERV`, built next
 to `PULSAR_NERV_ROOT` (default a sibling `nerv` checkout, which also carries the
-runtime sources), or on the PATH, with the app bundled into one script. Apps
-with native npm packages cannot use it, and the build says so.
+runtime sources), or on the PATH, with the app bundled into one script. No engine
+loads native addons, so apps that need them cannot be built yet, and the build
+says so.
 
 Install packages with npm, pnpm, yarn or Bun as you like. When `node_modules` is
 missing, `pulsar dev` and `pulsar build` install them with the manager whose lock
@@ -197,7 +198,7 @@ chosen engine, then `main.ts`; on Android it looks for `main.android.ts` and
 ```ts
 import { platform } from "pulsar"
 
-const { os, kind, engine } = platform() // "linux" | "darwin" | "win32" | "android" | "ios", "desktop" | "mobile", "nerv" | "quickjs" | "node"
+const { os, kind, engine } = platform() // "linux" | "darwin" | "win32" | "android" | "ios", "desktop" | "mobile", "nerv" | "quickjs"
 ```
 
 Apps get the in-app video player (FFmpeg, about 20 MB) only when they use `media`,

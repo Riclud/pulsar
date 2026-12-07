@@ -29,9 +29,9 @@ export interface FileAssociation {
 }
 
 export type Target = "desktop" | "android" | "ios"
-export type RuntimeKind = "quickjs" | "node" | "nerv"
-/** What a manifest may ask for: "bun" still parses, and runs on nerv. */
-export type RuntimeAsk = RuntimeKind | "bun"
+export type RuntimeKind = "quickjs" | "nerv"
+/** What a manifest may ask for: "bun" and "node" still parse, and run on nerv. */
+export type RuntimeAsk = RuntimeKind | "bun" | "node"
 export type Compat = "portable" | "desktop"
 
 export interface RuntimeConfig {
@@ -170,8 +170,8 @@ export const manifestTargets = (manifest: AppManifest | null): Target[] => {
 export const explicitRuntime = (manifest: AppManifest | null, target: Target): RuntimeKind | undefined => {
   const asked: RuntimeAsk | undefined = manifest?.runtime?.[target] ?? manifest?.runtime?.default
 
-  // Manifests that still ask for Bun run on nerv instead.
-  if (asked === "bun") return "nerv"
+  // Manifests that still ask for Bun or Node run on nerv instead.
+  if (asked === "bun" || asked === "node") return "nerv"
 
   return asked
 }
@@ -180,7 +180,7 @@ export const explicitRuntime = (manifest: AppManifest | null, target: Target): R
 export const manifestRuntime = (manifest: AppManifest | null, target: Target): RuntimeKind => {
   const asked: RuntimeAsk | undefined = manifest?.runtime?.[target] ?? manifest?.runtime?.default
 
-  if (asked === "bun") return "nerv"
+  if (asked === "bun" || asked === "node") return "nerv"
 
   return asked ?? (target === "desktop" ? "nerv" : "quickjs")
 }

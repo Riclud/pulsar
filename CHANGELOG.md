@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
   nerv too. nerv ships into the build as `bin/nerv` (was `bin/node`), the bridge starts it
   through `PULSAR_ENGINE_BIN` (was `BUN_BIN`), and `main.bun.ts` entries are found as nerv
   entries.
+- The Node engine went too: a manifest that says `"node"` runs on nerv, and a build whose
+  app needs native addons fails with their names, since no engine loads addons.
 - The desktop engine default moved from Bun to nerv; QuickJS apps still ship without an
   engine. `pulsar check` reports the nerv binary instead of the Bun version.
 - The engine-side runtime (protocol, transports, platform adapters, capability

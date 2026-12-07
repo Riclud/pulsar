@@ -109,14 +109,10 @@ const chooseDesktopEngine = async (
   manifest: AppManifest | null,
 ): Promise<{ engine: RuntimeKind; entry: string; reasons: string[] }> => {
   const flag = flagValue("--runtime")
-  const forced = flag === "quickjs" || flag === "node" || flag === "nerv" ? flag : explicitRuntime(manifest, "desktop")
+  const forced = flag === "quickjs" || flag === "nerv" ? flag : explicitRuntime(manifest, "desktop")
 
   if (forced === "nerv") {
     return { engine: "nerv", entry: resolveEntry(appDir, manifest, "desktop", "nerv"), reasons: [] }
-  }
-
-  if (forced === "node") {
-    return { engine: "node", entry: resolveEntry(appDir, manifest, "desktop", "node"), reasons: [] }
   }
 
   const entry = resolveEntry(appDir, manifest, "desktop", "quickjs")
@@ -182,40 +178,6 @@ const findNerv = (): string => {
   return nerv
 }
 
-/** The Node binary to run and ship: `PULSAR_NODE`, or `node` on the PATH. */
-const findNode = (): string => {
-  const node = process.env.PULSAR_NODE ?? Bun.which("node")
-
-  if (!node) {
-    console.error('pulsar: the app asks for "runtime": "node", but node is not installed or not on the PATH')
-    process.exit(1)
-  }
-
-  return node
-}
-
-const BASE_LIBRARIES = /^(linux-vdso|ld-linux|libc|libm|libdl|librt|libpthread|libstdc\+\+|libgcc_s|libatomic)\b/
-
-/**
- * Warns when the Node being shipped needs shared libraries from this system,
- * as distribution packages often do, so the app may not start elsewhere.
- */
-const warnSharedNode = (node: string): void => {
-  if (process.platform !== "linux") return
-
-  const ldd = spawnSync("ldd", [node], { encoding: "utf8" })
-  const shared = (ldd.stdout ?? "")
-    .split("\n")
-    .map((line) => line.trim().split(" ")[0] ?? "")
-    .filter((name) => name.endsWith(".so") || /\.so\.\d/.test(name))
-    .filter((name) => !BASE_LIBRARIES.test(name))
-
-  if (shared.length === 0) return
-
-  ui.warn(`this Node needs system libraries (${shared.slice(0, 4).join(", ")}${shared.length > 4 ? ", ..." : ""})`)
-  ui.note("the app may not start on other machines; point PULSAR_NODE at an official build from nodejs.org")
-}
-
 /** Every package folder in node_modules, scoped ones included, as [name, path]. */
 const packageFolders = (modules: string): Array<[string, string]> => {
   return readdirSync(modules, { withFileTypes: true })
@@ -231,22 +193,15 @@ const packageFolders = (modules: string): Array<[string, string]> => {
     })
 }
 
-interface NativePackages {
-  /** Package names left out of the bundle. */
-  external: string[]
-  /** Package folders, relative to the app, that ship next to the bundle. */
-  folders: string[]
-}
-
 /**
- * Finds packages with native addons, and the packages that load them. They
- * cannot go into a bundle, so they ship as a `node_modules` folder instead.
+ * Finds the packages with native addons, and the packages that load them: no
+ * engine loads addons, so a build with any of them fails with their names.
  */
-const nativePackages = (appDir: string): NativePackages => {
+const nativePackages = (appDir: string): string[] => {
   const modules = join(appDir, "node_modules")
   const packages = new Map<string, { dir: string; deps: string[] }>()
 
-  if (!existsSync(modules)) return { external: [], folders: [] }
+  if (!existsSync(modules)) return []
 
   const readPackage = (name: string, dir: string) => {
     try {
@@ -273,47 +228,30 @@ const nativePackages = (appDir: string): NativePackages => {
     return false
   }
 
-  const external = new Set([...packages].filter(([, pkg]) => hasNative(pkg.dir)).map(([name]) => name))
+  const native = new Set([...packages].filter(([, pkg]) => hasNative(pkg.dir)).map(([name]) => name))
 
   for (let grew = true; grew;) {
     const loaders = [...packages].filter(
-      ([name, pkg]) => !external.has(name) && pkg.deps.some((dep) => external.has(dep)),
+      ([name, pkg]) => !native.has(name) && pkg.deps.some((dep) => native.has(dep)),
     )
 
-    for (const [name] of loaders) external.add(name)
+    for (const [name] of loaders) native.add(name)
 
     grew = loaders.length > 0
   }
 
-  const folders = new Set<string>()
-  const ship = (name: string) => {
-    const pkg = packages.get(name)
-
-    if (!pkg || folders.has(name)) return
-
-    folders.add(name)
-    pkg.deps.forEach(ship)
-  }
-
-  external.forEach(ship)
-
-  return { external: [...external], folders: [...folders].map((name) => join("node_modules", name)) }
+  return [...native]
 }
 
 /**
- * Bundles the runtime and the app into one ES module for Node, which cannot
- * load TypeScript or JSX itself. nerv gets the same bundle with the target
- * "bun", which keeps `bun:sqlite` and `Bun.*` as they are.
+ * Bundles the runtime and the app into one ES module for nerv, which cannot
+ * load TypeScript or JSX itself. The target "bun" keeps `bun:sqlite` and
+ * `Bun.*` as they are.
  */
-const bundleForNode = async (
-  entry: string,
-  assembly: string,
-  external: string[] = [],
-  target: "node" | "bun" = "node",
-): Promise<string | null> => {
+const bundleForNerv = async (entry: string, assembly: string, external: string[] = []): Promise<string | null> => {
   const root = pulsarRoot()
   const spec = (p: string) => JSON.stringify(p.replace(/\\/g, "/"))
-  const entryPath = join(assembly, "node-entry.ts")
+  const entryPath = join(assembly, "nerv-entry.ts")
 
   writeFileSync(
     entryPath,
@@ -328,7 +266,7 @@ const bundleForNode = async (
   )
 
   const plugin: BunPlugin = {
-    name: "pulsar-node",
+    name: "pulsar-nerv",
     setup(builder) {
       builder.onResolve({ filter: /^pulsar$/ }, () => ({ path: join(root, "core", "sdk", "index.ts") }))
       builder.onResolve({ filter: /^(pulsar|react)\/jsx-(dev-)?runtime$/ }, (args) => ({
@@ -339,7 +277,7 @@ const bundleForNode = async (
 
   const result = await Bun.build({
     entrypoints: [entryPath],
-    target,
+    target: "bun",
     format: "esm",
     plugins: [plugin],
     external,
@@ -358,12 +296,6 @@ const bundleForNode = async (
 const describeEngine = (chosen: { engine: RuntimeKind; reasons: string[] }): void => {
   if (chosen.engine === "quickjs") {
     ui.detail("engine", "QuickJS, no engine is bundled")
-
-    return
-  }
-
-  if (chosen.engine === "node") {
-    ui.detail("engine", "Node from this machine, bundled into the app (roughly 20 to 40 MB)")
 
     return
   }
@@ -640,22 +572,13 @@ const runDesktop = async (appDir: string, watchMode: boolean): Promise<void> => 
     process.exit(code)
   }
 
-  // The same engine as the build: bundle for QuickJS or Node, and bundle again
-  // on save. The host watches the bundle and restarts the runtime when it changes.
-  const node = chosen.engine === "node"
-  const native = node ? nativePackages(appDir) : { external: [], folders: [] }
-
-  // Node resolves the native packages left out of the bundle from the app's
-  // node_modules, so its bundle lives inside the app.
-  if (node) mkdirSync(join(appDir, ".pulsar"), { recursive: true })
-
-  const assembly = mkdtempSync(node ? join(appDir, ".pulsar", "dev-") : join(tmpdir(), "pulsar-dev-"))
-  const bundleFile = join(assembly, node ? "runtime.mjs" : "runtime.js")
+  // The same engine as the build: bundle for QuickJS, and bundle again on
+  // save. The host watches the bundle and restarts the runtime when it changes.
+  const assembly = mkdtempSync(join(tmpdir(), "pulsar-dev-"))
+  const bundleFile = join(assembly, "runtime.js")
 
   const rebundle = async (): Promise<boolean> => {
-    const text = node
-      ? await bundleForNode(chosen.entry, assembly, native.external)
-      : await quickjsBundleText(chosen.entry, assembly, true)
+    const text = await quickjsBundleText(chosen.entry, assembly, true)
 
     if (text === null) return false
 
@@ -681,10 +604,8 @@ const runDesktop = async (appDir: string, watchMode: boolean): Promise<void> => 
       ...controlEnv,
       PULSAR_APP: appDir,
       PULSAR_ROOT: pulsarRoot(),
+      PULSAR_QUICKJS_BUNDLE: bundleFile,
       ...(watchMode ? { PULSAR_WATCH: "1", PULSAR_RELOAD_FILE: bundleFile } : {}),
-      ...(node
-        ? { PULSAR_RUNTIME: findNode(), PULSAR_RUNTIME_SCRIPT: bundleFile, PULSAR_BRIDGE: findBridge(host) }
-        : { PULSAR_QUICKJS_BUNDLE: bundleFile }),
     },
   })
   const stop = () => {
@@ -833,20 +754,6 @@ const fnv1a64 = (parts: string[]): bigint => {
 }
 
 /** The native host/bridge, runtime and every app file (except build noise). */
-/** Every file under `dir`, placed under `prefix` in the payload. */
-const folderEntries = (dir: string, prefix: string): PayloadEntry[] => {
-  const entries: PayloadEntry[] = []
-
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name)
-    const rel = `${prefix}/${entry.name}`.replace(/\\/g, "/")
-
-    if (entry.isDirectory()) entries.push(...folderEntries(path, rel))
-    else if (entry.isFile()) entries.push({ path: rel, data: readFileSync(path) })
-  }
-
-  return entries
-}
 
 /** The app's own files, placed under `app/` in the payload. */
 const collectPayload = (appDir: string, manifest: AppManifest | null, skipOut: string): PayloadEntry[] => {
@@ -1064,43 +971,19 @@ const build = async () => {
 
   const bridge = findBridge(host)
 
-  const packNode = async () => {
-    ui.step("bundle the app")
-
-    const nodeBinary = findNode()
-
-    warnSharedNode(nodeBinary)
-
-    const native = nativePackages(appDir)
-    const script = await bundleForNode(chosen.entry, assembly, native.external, "node")
-
-    if (script === null) process.exit(1)
-
-    if (native.external.length > 0) ui.detail("native", native.external.join(", "))
-
-    await pack([
-      { path: "bin/qml-host", data: readFileSync(host) },
-      { path: "bin/bridge", data: readFileSync(bridge) },
-      { path: process.platform === "win32" ? "bin/node.exe" : "bin/node", data: readFileSync(nodeBinary) },
-      { path: "runtime.mjs", data: Buffer.from(script) },
-      ...native.folders.flatMap((folder) => folderEntries(join(appDir, folder), folder)),
-      ...collectPayload(appDir, manifest, basename(outDir)),
-    ])
-  }
-
   const packNerv = async () => {
     ui.step("bundle the app")
 
     const nervEngine = findNerv()
     const native = nativePackages(appDir)
 
-    // Native addons cannot be loaded by nerv.
-    if (native.external.length > 0) {
-      ui.error(`nerv cannot load native packages (${native.external.join(", ")})`)
+    // No engine loads native addons: the bundle leaves them out and fails loudly.
+    if (native.length > 0) {
+      ui.error(`native packages cannot be bundled (${native.join(", ")}); nerv has no addon support`)
       process.exit(1)
     }
 
-    const script = await bundleForNode(chosen.entry, assembly, native.external, "bun")
+    const script = await bundleForNerv(chosen.entry, assembly)
 
     if (script === null) process.exit(1)
 
@@ -1110,12 +993,10 @@ const build = async () => {
       // The launcher starts bin/nerv on runtime.mjs.
       { path: process.platform === "win32" ? "bin/nerv.exe" : "bin/nerv", data: readFileSync(nervEngine) },
       { path: "runtime.mjs", data: Buffer.from(script) },
-      ...native.folders.flatMap((folder) => folderEntries(join(appDir, folder), folder)),
       ...collectPayload(appDir, manifest, basename(outDir)),
     ])
   }
 
-  if (chosen.engine === "node") await packNode()
   if (chosen.engine === "nerv") await packNerv()
 
   rmSync(assembly, { recursive: true, force: true })
@@ -1140,7 +1021,7 @@ const COMMANDS: Array<[string, Array<[string, string]>]> = [
   [
     "Build",
     [
-      ["build", "build one file (--target desktop|android|ios, --runtime nerv|quickjs|node, --slim)"],
+      ["build", "build one file (--target desktop|android|ios, --runtime nerv|quickjs, --slim)"],
       ["check", "show the engine a build uses and whether an engine is bundled"],
     ],
   ],
@@ -1191,7 +1072,6 @@ const ENVIRONMENT: Array<[string, string]> = [
   ["PULSAR_SOURCE", "use a Pulsar checkout (CLI, SDK, host) instead of the installed toolchain"],
   ["PULSAR_HOME", "where the toolchain is installed"],
   ["PULSAR_HOST", "path of a qml-host binary to run and pack"],
-  ["PULSAR_NODE", "Node binary for compat: node apps"],
   ["PULSAR_ANDROID_*", "Qt, SDK, NDK and Java locations, and the keystore, for Android builds"],
 ]
 
