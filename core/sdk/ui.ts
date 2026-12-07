@@ -3339,28 +3339,44 @@ const diffNode = (previous: SerializedUiNode, next: SerializedUiNode, patches: U
  * An engine may ship a faster diff: nerv runs this one in Rust, reached through
  * `globalThis.__nervUi` so no engine-specific import appears here. It returns
  * the same patches, null when the trees cannot be matched, or undefined to
- * decline; the JS diff below stays the reference implementation.
+ * decline; the JS diff below stays the reference implementation. The raw form
+ * returns the patches as the JSON text the host reads, so they never become
+ * JS objects at all.
  */
 type AcceleratedDiff = (previous: unknown[], next: unknown[]) => UiPatch[] | null | undefined
 
-type NervUiGlobal = { __nervUi?: { diff: AcceleratedDiff } }
+type AcceleratedRawDiff = (previous: unknown[], next: unknown[]) => { raw: string } | null | undefined
 
-let acceleratedDiff: AcceleratedDiff | null | undefined
+type NervUiGlobal = { __nervUi?: { diff: AcceleratedDiff; diffRaw?: AcceleratedRawDiff } }
 
-const accelerated = (): AcceleratedDiff | null => {
+export type UiDiffResult = UiPatch[] | null | { raw: string }
+
+let acceleratedDiff: NervUiGlobal["__nervUi"] | null | undefined
+
+const accelerated = (): NervUiGlobal["__nervUi"] | null => {
   if (acceleratedDiff === undefined) {
-    acceleratedDiff = (globalThis as unknown as NervUiGlobal).__nervUi?.diff ?? null
+    acceleratedDiff = (globalThis as unknown as NervUiGlobal).__nervUi ?? null
   }
 
-  return acceleratedDiff ?? null
+  return acceleratedDiff
 }
 
-export const diffUiTrees = (previous: unknown[], next: unknown[]): UiPatch[] | null => {
-  const diff = accelerated()
+export const diffUiTrees = (previous: unknown[], next: unknown[]): UiDiffResult => {
+  const engine = accelerated()
 
-  if (diff) {
+  if (engine?.diffRaw) {
     try {
-      const patches = diff(previous, next)
+      const raw = engine.diffRaw(previous, next)
+
+      if (raw !== undefined) return raw
+    } catch {
+      // A broken accelerator falls back to the JS diff on every call.
+    }
+  }
+
+  if (engine?.diff) {
+    try {
+      const patches = engine.diff(previous, next)
 
       if (patches !== undefined) return patches
     } catch {

@@ -18,7 +18,9 @@ const buildTree = (mark: number, count: number) => {
 }
 
 const profile = (count: number, label: string): void => {
-  const previous = serialize([buildTree(0, count)])
+  // The app's runtime keeps the last sent tree (`sentTrees` in app.ts) and
+  // passes it back as `previous`: same object, so the engine can cache it.
+  let previous = serialize([buildTree(0, count)])
   const rounds = 50
 
   let buildMs = 0
@@ -33,10 +35,14 @@ const profile = (count: number, label: string): void => {
     buildMs += performance.now() - started
 
     started = performance.now()
-    const patches = diffUiTrees(previous, next) ?? []
+    const diff = diffUiTrees(previous, next) ?? []
     diffMs += performance.now() - started
 
-    for (const patch of patches) patchBytes += JSON.stringify(patch).length
+    previous = next
+
+    for (const patch of "raw" in diff ? JSON.parse(diff.raw) : diff) {
+      patchBytes += JSON.stringify(patch).length
+    }
   }
 
   const total = (performance.now() - allStarted) / rounds

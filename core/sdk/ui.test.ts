@@ -65,7 +65,17 @@ import {
   toolbar,
   virtualList,
   zoomable,
+  type UiPatch,
 } from "./ui.ts"
+
+// The engine's diff may answer with the raw JSON text; the tests read patches.
+const diffOf = (previous: unknown[], next: unknown[]): UiPatch[] | null => {
+  const result = diffUiTrees(previous, next)
+
+  if (result === null) return null
+
+  return "raw" in result ? (JSON.parse(result.raw) as UiPatch[]) : result
+}
 
 describe("ui", () => {
   test("serializes a tree without callbacks", () => {
@@ -108,7 +118,7 @@ describe("ui", () => {
   test("diffs a changed leaf", () => {
     const before = serialize([column({}, [text("a"), text("b")])])
     const after = serialize([column({}, [text("a"), text("c")])])
-    const patches = diffUiTrees(before, after)
+    const patches = diffOf(before, after)
 
     expect(patches?.length).toBe(1)
     expect(patches?.[0]?.path).toBe("/0/1")
@@ -119,7 +129,7 @@ describe("ui", () => {
   test("inserts a child without a key instead of resending the parent", () => {
     const before = serialize([column({}, [text("a"), text("b")])])
     const after = serialize([column({}, [text("a"), text("b"), text("c")])])
-    const patches = diffUiTrees(before, after)
+    const patches = diffOf(before, after)
 
     expect(patches?.length).toBe(1)
     expect(patches?.[0]).toMatchObject({ op: "insert", path: "/0", index: 2 })
@@ -129,7 +139,7 @@ describe("ui", () => {
   test("a child without a key put in front shifts the others by their paths", () => {
     const before = serialize([column({}, [text("a"), text("b")])])
     const after = serialize([column({}, [text("x"), text("a"), text("b")])])
-    const patches = diffUiTrees(before, after)
+    const patches = diffOf(before, after)
 
     // /0 and /1 now hold other texts, and /2 is new: the tree by path is the new one.
     expect(patches?.map((patch) => [patch.op ?? "node", patch.op === "insert" ? patch.node.path : patch.path])).toEqual(
@@ -144,7 +154,7 @@ describe("ui", () => {
   test("removes a conditional child and keeps the slots of the others", () => {
     const before = serialize([column({}, text("a"), text("gone"), text("c"))])
     const after = serialize([column({}, text("a"), null, text("c"))])
-    const patches = diffUiTrees(before, after)
+    const patches = diffOf(before, after)
 
     expect(patches?.length).toBe(1)
     expect(patches?.[0]).toMatchObject({ op: "remove", path: "/0/1" })
@@ -153,7 +163,7 @@ describe("ui", () => {
   test("moves a keyed child instead of resending the parent", () => {
     const before = serialize([column({}, [text({ text: "a", key: "a" }), text({ text: "b", key: "b" })])])
     const after = serialize([column({}, [text({ text: "b", key: "b" }), text({ text: "a", key: "a" })])])
-    const patches = diffUiTrees(before, after)
+    const patches = diffOf(before, after)
 
     expect(patches?.length).toBe(1)
     expect(patches?.[0]).toMatchObject({ op: "move", path: "/0/b", index: 0 })
@@ -167,13 +177,13 @@ describe("ui", () => {
           keys.map((key) => text({ text: key, key })),
         ),
       ])
-    const prepended = diffUiTrees(keyed("a", "b", "c"), keyed("x", "a", "b", "c"))
+    const prepended = diffOf(keyed("a", "b", "c"), keyed("x", "a", "b", "c"))
 
     expect(prepended?.length).toBe(1)
     expect(prepended?.[0]).toMatchObject({ op: "insert", path: "/0", index: 0 })
     expect(prepended?.[0]?.node.path).toBe("/0/x")
 
-    const removed = diffUiTrees(keyed("a", "b", "c"), keyed("b", "c"))
+    const removed = diffOf(keyed("a", "b", "c"), keyed("b", "c"))
 
     expect(removed?.length).toBe(1)
     expect(removed?.[0]).toMatchObject({ op: "remove", path: "/0/a" })
@@ -189,7 +199,7 @@ describe("ui", () => {
       ])
     }
 
-    const patches = diffUiTrees(rows(["a", "1"], ["b", "2"]), rows(["x", "0"], ["a", "1"], ["b", "3"]))
+    const patches = diffOf(rows(["a", "1"], ["b", "2"]), rows(["x", "0"], ["a", "1"], ["b", "3"]))
 
     expect(patches?.map((patch) => patch.op ?? patch.path)).toEqual(["insert", "/0/b"])
   })
@@ -203,7 +213,7 @@ describe("ui", () => {
         ),
       ])
     const keys = Array.from({ length: 40 }, (_, index) => `k${index}`)
-    const patches = diffUiTrees(keyed(...keys), keyed(...[...keys].reverse()))
+    const patches = diffOf(keyed(...keys), keyed(...[...keys].reverse()))
 
     expect(patches?.length).toBe(1)
     expect(patches?.[0]?.op).toBeUndefined()
@@ -213,14 +223,14 @@ describe("ui", () => {
   test("returns no patches for an unchanged tree", () => {
     const tree = serialize([column({}, [text("a")])])
 
-    expect(diffUiTrees(tree, tree)).toEqual([])
+    expect(diffOf(tree, tree)).toEqual([])
   })
 
   test("falls back to a full tree when root children change", () => {
     const before = serialize([text("a")])
     const after = serialize([text("a"), text("b")])
 
-    expect(diffUiTrees(before, after)).toBeNull()
+    expect(diffOf(before, after)).toBeNull()
   })
 
   test("a layout with a surface is wrapped in a box", () => {
@@ -271,7 +281,7 @@ describe("ui", () => {
     const tree = (opacity: number) => {
       return serialize([column({ key: "root", opacity }, ...Array.from({ length: 50 }, (_, i) => text(`row ${i}`)))])
     }
-    const patches = diffUiTrees(tree(1), tree(0.5))
+    const patches = diffOf(tree(1), tree(0.5))
 
     expect(patches?.length).toBe(1)
     expect(patches?.[0]?.shallow).toBe(true)
@@ -963,16 +973,16 @@ describe("diffUiTrees props comparison", () => {
     }
 
     expect(
-      diffUiTrees(
+      diffOf(
         tree(() => {}, { x: 1 }),
         tree(() => {}, { x: 1 }),
       ),
     ).toEqual([])
-    expect(
-      diffUiTrees(
-        tree(() => {}, { x: 1 }),
-        tree(() => {}, { x: 2 }),
-      )?.length,
-    ).toBe(1)
+    const diff = diffOf(
+      tree(() => {}, { x: 1 }),
+      tree(() => {}, { x: 2 }),
+    )
+
+    expect(diff).toHaveLength(1)
   })
 })

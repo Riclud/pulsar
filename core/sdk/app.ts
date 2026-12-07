@@ -499,6 +499,8 @@ export class App {
   onSendUi?: (label: string, tree: unknown[]) => void
   /** Installed by the runtime; applies changed subtrees to an existing window. */
   onSendUiPatch?: (label: string, patches: UiPatch[]) => void
+  /** The patches as the JSON text the host reads, from an engine-side diff. */
+  onSendUiPatchRaw?: (label: string, raw: string) => void
   /** Installed by the runtime; moves a rendered node, such as a scroll, from code. */
   onUiCommand?: (command: UiCommand) => void
   /** Installed by the runtime; adds a file to the OS recent list. */
@@ -761,11 +763,14 @@ export class App {
 
     this.sentTrees.set(label, tree)
 
-    const patches = previous && this.onSendUiPatch ? diffUiTrees(previous, tree) : null
+    const diff = previous && (this.onSendUiPatch || this.onSendUiPatchRaw) ? diffUiTrees(previous, tree) : null
+    const patches = diff && !("raw" in diff) ? diff : null
+    const raw = diff && "raw" in diff ? diff.raw : null
     const diffed = report ? clock() : 0
 
-    if (patches === null) this.onSendUi?.(label, tree)
-    else if (patches.length > 0) this.onSendUiPatch?.(label, patches)
+    if (raw !== null) this.onSendUiPatchRaw?.(label, raw)
+    else if (patches === null || patches.length === 0) this.onSendUi?.(label, tree)
+    else this.onSendUiPatch?.(label, patches)
 
     report?.({
       label,
