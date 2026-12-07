@@ -4,7 +4,9 @@
 import { linkNervRuntime, nervRoot } from "../cli/core.ts"
 
 if (!linkNervRuntime()) {
-  console.error(`nerv: no runtime package at ${nervRoot()}/packages/pulsar-runtime; point PULSAR_NERV_ROOT at the checkout`)
+  console.error(
+    `nerv: no runtime package at ${nervRoot()}/packages/pulsar-runtime; point PULSAR_NERV_ROOT at the checkout`,
+  )
   process.exit(1)
 }
 

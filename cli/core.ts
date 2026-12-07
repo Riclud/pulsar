@@ -53,9 +53,7 @@ export const linkNervRuntime = (): boolean => {
 
   if (!existsSync(join(pkg, "package.json"))) return false
 
-  try {
-    if (realpathSync(link) === realpathSync(pkg)) return true
-  } catch {}
+  if (existsSync(link) && realpathSync(link) === realpathSync(pkg)) return true
 
   rmSync(link, { recursive: true, force: true })
   mkdirSync(nodeModules, { recursive: true })
