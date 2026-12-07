@@ -477,6 +477,22 @@ export class WindowHandle {
   }
 }
 
+/** The engine's render hook, when this engine walks the nodes itself. */
+type NervRender = (label: string, nodes: unknown[]) => { kind: string; text: string } | null
+
+let engineRenderHook: NervRender | null | undefined
+
+const engineRender = (): NervRender | null => {
+  if (engineRenderHook === undefined) {
+    type NervUiGlobal = { __nervUi?: { render?: NervRender } }
+
+    engineRenderHook = (globalThis as unknown as NervUiGlobal).__nervUi?.render ?? null
+  }
+
+  return engineRenderHook
+}
+
+
 export class App {
   static current: App | null = null
 
@@ -501,6 +517,8 @@ export class App {
   onSendUiPatch?: (label: string, patches: UiPatch[]) => void
   /** The patches as the JSON text the host reads, from an engine-side diff. */
   onSendUiPatchRaw?: (label: string, raw: string) => void
+  /** The full tree as the JSON text the host reads, from an engine-side render. */
+  onSendUiRaw?: (label: string, raw: string) => void
   /** Installed by the runtime; moves a rendered node, such as a scroll, from code. */
   onUiCommand?: (command: UiCommand) => void
   /** Installed by the runtime; adds a file to the OS recent list. */
@@ -741,8 +759,6 @@ export class App {
     const before = previous && this.onSendUiPatch ? uiRootNodes(root) : null
     const nodes = renderUiRoot(root)
     const built = report ? clock() : 0
-    const tree = serialize(nodes)
-    const serialized = report ? clock() : 0
     const knownRoutes = this.sentRoutes.get(label)
     const knownIDs = this.sentIds.get(label)
 
@@ -760,6 +776,24 @@ export class App {
     }
 
     const collected = report ? clock() : 0
+
+    // The engine's render path walks the raw nodes into text, diffs against
+    // the tree it kept for this window, and answers with the patch text —
+    // or the full tree — so neither the serialized tree nor the patches
+    // become JS objects. Its absence leaves the JS path below as the
+    // reference.
+    const engine = engineRender()
+
+    const answer = engine?.(label, nodes)
+
+    if (answer !== null && answer !== undefined) {
+      this.sendEngineRender(label, answer, built, collected, report, clock)
+
+      return
+    }
+
+    const tree = serialize(nodes)
+    const serialized = report ? clock() : 0
 
     this.sentTrees.set(label, tree)
 
@@ -780,6 +814,32 @@ export class App {
       diff: diffed - collected,
       send: clock() - diffed,
       patches: patches?.length ?? -1,
+    })
+  }
+
+  /** Sends what the engine's render answered: the patch text, the full tree,
+   * or nothing when the tree did not change. */
+  private sendEngineRender(
+    label: string,
+    answer: { kind: string; text: string },
+    built: number,
+    collected: number,
+    report: ((timings: UiTimings) => void) | undefined,
+    clock: () => number,
+  ): void {
+    const diffed = report ? clock() : 0
+
+    if (answer.kind === "patch" && answer.text !== "") this.onSendUiPatchRaw?.(label, answer.text)
+    else if (answer.kind === "full") this.onSendUiRaw?.(label, answer.text)
+
+    report?.({
+      label,
+      build: built - built,
+      serialize: 0,
+      handlers: collected - built,
+      diff: diffed - collected,
+      send: clock() - diffed,
+      patches: answer.kind === "patch" ? (answer.text === "" ? 0 : -2) : -1,
     })
   }
 
