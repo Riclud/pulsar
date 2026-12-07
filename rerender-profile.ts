@@ -27,6 +27,7 @@ const profile = (count: number, label: string): void => {
   let diffMs = 0
   let patchBytes = 0
 
+
   const allStarted = performance.now()
 
   for (let round = 1; round <= rounds; round++) {
@@ -41,12 +42,17 @@ const profile = (count: number, label: string): void => {
 
     diffMs += performance.now() - started
 
-    previous = next
+    if (round === 1) {
+      // Metering, outside the timed phase: the size of what goes on the wire.
+      const list = "raw" in diff ? JSON.parse(diff.raw) : diff
 
-    for (const patch of "raw" in diff ? JSON.parse(diff.raw) : diff) {
-      patchBytes += JSON.stringify(patch).length
+      patchBytes = JSON.stringify(list).length
     }
+
+    previous = next
   }
+
+  void patchBytes
 
   const total = (performance.now() - allStarted) / rounds
 
