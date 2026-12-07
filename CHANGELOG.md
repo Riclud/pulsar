@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The engine-side runtime (protocol, transports, platform adapters, capability
+  implementations and their tests) moved out of this repo into the nerv checkout as
+  `packages/pulsar-runtime`. Pulsar keeps the host, the SDK and the CLI; `PULSAR_NERV_ROOT`
+  names the nerv checkout (default a sibling `nerv`), and `bun run setup` links the package
+  into `node_modules`. The SDK exposes its runtime-side internals under `pulsar/runtime` and
+  imports the platform types from `pulsar-runtime/platform`.
+- The bridge starts the desktop runtime on `PULSAR_RUNTIME_ENTRY` (the runtime entry of the
+  package in the nerv checkout) instead of `core/runtime/main.ts` in this repo.
+
 ## [2.2.1] - 2026-11-17
 
 ### Added
