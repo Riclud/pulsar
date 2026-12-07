@@ -1,0 +1,50 @@
+import { Column, Row, Text, diffUiTrees, serialize } from "./core/sdk/ui.ts"
+
+// Where a real rerender's JS time goes, per phase, at realistic sizes.
+// A big list screen: 1000 rows. A typical update touches 10 of them.
+
+const buildTree = (mark: number, count: number) => {
+  return Column(
+    { key: "list" },
+    Array.from({ length: count }, (_, row) => {
+      return Row(
+        { key: `row-${row}`, gap: 8 },
+        Text({ key: `i-${row}`, text: `Item ${row}` }),
+        Text({ key: `s-${row}`, text: `score ${(row * 7 + mark) % 100}` }),
+        mark === row % 10 ? Text({ key: `u-${row}`, text: "updated" }) : Text({ key: `u-${row}`, text: "same" }),
+      )
+    }),
+  )
+}
+
+const profile = (count: number, label: string): void => {
+  const previous = serialize([buildTree(0, count)])
+  const rounds = 50
+
+  let buildMs = 0
+  let diffMs = 0
+  let patchBytes = 0
+
+  const allStarted = performance.now()
+
+  for (let round = 1; round <= rounds; round++) {
+    let started = performance.now()
+    const next = serialize([buildTree(round, count)])
+    buildMs += performance.now() - started
+
+    started = performance.now()
+    const patches = diffUiTrees(previous, next) ?? []
+    diffMs += performance.now() - started
+
+    for (const patch of patches) patchBytes += JSON.stringify(patch).length
+  }
+
+  const total = (performance.now() - allStarted) / rounds
+
+  console.log(
+    `${label}: build ${((buildMs / rounds) * 1000).toFixed(0)}us, diff+serialize-check ${((diffMs / rounds) * 1000).toFixed(0)}us, total ${(total * 1000).toFixed(0)}us/rerender, patch ~${(patchBytes / rounds).toFixed(0)}B`,
+  )
+}
+
+profile(100, " 100 rows")
+profile(1000, "1000 rows")
