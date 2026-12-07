@@ -38,6 +38,6 @@ app.window("main").render(() => {
   )
 })
 
-setTimeout(() => app.store.set("phase", 2), 1800)
-setTimeout(() => app.store.set("phase", 3), 2400)
-setTimeout(() => console.log("PHASE end"), 3200)
+setTimeout(() => app.store.set("phase", 2), 2600)
+setTimeout(() => app.store.set("phase", 3), 3200)
+setTimeout(() => console.log("PHASE end"), 4000)

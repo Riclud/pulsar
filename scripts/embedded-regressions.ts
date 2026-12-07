@@ -1262,7 +1262,7 @@ const scenarios: Scenario[] = [
   {
     name: "video",
     serial: true,
-    env: { AUTO_QUIT_MS: "3600" },
+    env: { AUTO_QUIT_MS: "4600" },
     copies: { "clip.webm": "assets/clip.webm" },
     check: (output) => {
       const lines = output.split("\n")
@@ -1300,7 +1300,7 @@ const scenarios: Scenario[] = [
     fixture: "video",
     desktop: true,
     serial: true,
-    env: { AUTO_QUIT_MS: "3600" },
+    env: { AUTO_QUIT_MS: "4600" },
     copies: { "clip.webm": "assets/clip.webm" },
     check: (output) => output.includes("VIDEO ended") && output.includes("video released while playing"),
   },
