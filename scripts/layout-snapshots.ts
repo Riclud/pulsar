@@ -17,6 +17,7 @@ import { tmpdir } from "os"
 import { basename, join, resolve } from "path"
 import { layoutOutline, layoutTree, presenceOf, type LayoutNode } from "../cli/layout.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
+import { runtimeEntry } from "../cli/core.ts"
 import { startDrive } from "./lib/devdrive.ts"
 import { prebuilt, runPool, testJobs } from "./lib/pool.ts"
 
@@ -142,6 +143,7 @@ const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; l
       env: {
         ...process.env,
         PULSAR_APP: dir,
+        PULSAR_RUNTIME_ENTRY: runtimeEntry(),
         PULSAR_DEV_URL: drive.url,
         PULSAR_TRANSITION: "none",
         QT_QPA_PLATFORM: "offscreen",

@@ -7,6 +7,12 @@ import { AsyncLocalStorage } from "async_hooks"
 import { basename, join, resolve } from "path"
 import { prebuilt, runPool, testJobs } from "./lib/pool.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
+import { linkNervRuntime, runtimeEntry } from "../cli/core.ts"
+
+linkNervRuntime()
+
+// Every host this script starts runs the runtime's sources from the nerv checkout.
+process.env.PULSAR_RUNTIME_ENTRY = runtimeEntry()
 
 const root = resolve(import.meta.dir, "..")
 const host = join(root, "build", "bin", process.platform === "win32" ? "qml-host.exe" : "qml-host")
