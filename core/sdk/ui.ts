@@ -3361,14 +3361,13 @@ const accelerated = (): NervUiGlobal["__nervUi"] | null => {
   return acceleratedDiff
 }
 
-export const diffUiTrees = (previous: unknown[], next: unknown[]): UiDiffResult => {
+/** The engine's answer, or undefined when it declines or is broken. */
+const fromEngine = (previous: unknown[], next: unknown[]): UiDiffResult | undefined => {
   const engine = accelerated()
 
   if (engine?.diffRaw) {
     try {
-      const raw = engine.diffRaw(previous, next)
-
-      if (raw !== undefined) return raw
+      return engine.diffRaw(previous, next)
     } catch {
       // A broken accelerator falls back to the JS diff on every call.
     }
@@ -3376,13 +3375,19 @@ export const diffUiTrees = (previous: unknown[], next: unknown[]): UiDiffResult 
 
   if (engine?.diff) {
     try {
-      const patches = engine.diff(previous, next)
-
-      if (patches !== undefined) return patches
+      return engine.diff(previous, next)
     } catch {
       // A broken accelerator falls back to the JS diff on every call.
     }
   }
+
+  return undefined
+}
+
+export const diffUiTrees = (previous: unknown[], next: unknown[]): UiDiffResult => {
+  const engineResult = fromEngine(previous, next)
+
+  if (engineResult !== undefined) return engineResult
 
   if (previous.length !== next.length) return null
 

@@ -32,10 +32,13 @@ const profile = (count: number, label: string): void => {
   for (let round = 1; round <= rounds; round++) {
     let started = performance.now()
     const next = serialize([buildTree(round, count)])
+
     buildMs += performance.now() - started
 
     started = performance.now()
+
     const diff = diffUiTrees(previous, next) ?? []
+
     diffMs += performance.now() - started
 
     previous = next
