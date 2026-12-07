@@ -3335,7 +3335,39 @@ const diffNode = (previous: SerializedUiNode, next: SerializedUiNode, patches: U
   return true
 }
 
+/**
+ * An engine may ship a faster diff: nerv runs this one in Rust, reached through
+ * `globalThis.__nervUi` so no engine-specific import appears here. It returns
+ * the same patches, null when the trees cannot be matched, or undefined to
+ * decline; the JS diff below stays the reference implementation.
+ */
+type AcceleratedDiff = (previous: unknown[], next: unknown[]) => UiPatch[] | null | undefined
+
+type NervUiGlobal = { __nervUi?: { diff: AcceleratedDiff } }
+
+let acceleratedDiff: AcceleratedDiff | null | undefined
+
+const accelerated = (): AcceleratedDiff | null => {
+  if (acceleratedDiff === undefined) {
+    acceleratedDiff = (globalThis as unknown as NervUiGlobal).__nervUi?.diff ?? null
+  }
+
+  return acceleratedDiff ?? null
+}
+
 export const diffUiTrees = (previous: unknown[], next: unknown[]): UiPatch[] | null => {
+  const diff = accelerated()
+
+  if (diff) {
+    try {
+      const patches = diff(previous, next)
+
+      if (patches !== undefined) return patches
+    } catch {
+      // A broken accelerator falls back to the JS diff on every call.
+    }
+  }
+
   if (previous.length !== next.length) return null
 
   const patches: UiPatch[] = []
