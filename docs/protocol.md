@@ -1,7 +1,8 @@
 # Pulsar protocol
 
 The host (C++/Qt) and the runtime (Bun, Node, or an embedded engine) talk over
-a small framed channel. On desktop the runtime is a separate process:
+a small framed channel. On desktop the runtime is a separate process; its
+sources are the `pulsar-runtime` package of the nerv checkout:
 
 ```
 qml-host ── stdio ──► bridge ── stdio ──► runtime
@@ -21,7 +22,7 @@ crashes; it does not parse the framing except for the `__crash` it injects.
 
 ## Transport abstraction
 
-The runtime talks through a `Transport` (`core/runtime/protocol.ts`):
+The runtime talks through a `Transport` (`protocol.ts` of the pulsar-runtime package):
 
 - `send(message)` — send a control frame;
 - `onMessage(handler)` / `onClose(handler)` — receive host messages / detect EOF;
@@ -51,7 +52,7 @@ When the channel starts the runtime sends an `__hello` control message:
 ```
 
 The host logs it and rejects a mismatched `protocol`
-(`PROTOCOL_VERSION` in `core/runtime/protocol.ts` must equal
+(`PROTOCOL_VERSION` in the pulsar-runtime package (`protocol.ts`) must equal
 `kBridgeProtocolVersion` in `host/main.cpp`). `capabilities` doubles as
 capability negotiation; `binary` advertises the data channel.
 
@@ -244,7 +245,7 @@ blobs through control.
 The bridge is runtime-agnostic:
 
 - `PULSAR_RUNTIME` — a standalone runtime binary; the bridge runs it directly;
-- otherwise `BUN_BIN` (default `bun`) + `core/runtime/main.ts`.
+- otherwise `BUN_BIN` (default `bun`) + `PULSAR_RUNTIME_ENTRY` (the runtime entry of the pulsar-runtime package, `PULSAR_NERV_ROOT/packages/pulsar-runtime/src/runtime/main.ts`).
 
 A new runtime needs an entry that wires `Transport` + `App` (like
-`core/runtime/main.ts`) and a way to start it.
+the runtime entry) and a way to start it.

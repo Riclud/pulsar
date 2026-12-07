@@ -181,8 +181,10 @@ Android use, Node and Bun imports are an error instead.
 
 `--runtime nerv` swaps Bun for nerv, a smaller runtime that has the Node modules,
 the `Bun` global and `bun:sqlite`. `pulsar build` ships the `nerv` found in
-`PULSAR_NERV` or on the PATH, with the app bundled into one script. Apps with
-native npm packages cannot use it, and the build says so.
+`PULSAR_NERV`, built next to `PULSAR_NERV_ROOT` (default a sibling `nerv`
+checkout, which also carries the runtime sources), or on the PATH, with the app
+bundled into one script. Apps with native npm packages cannot use it, and the
+build says so.
 
 Install packages with npm, pnpm, yarn or Bun as you like. When `node_modules` is
 missing, `pulsar dev` and `pulsar build` install them with the manager whose lock
