@@ -231,9 +231,7 @@ const nativePackages = (appDir: string): string[] => {
   const native = new Set([...packages].filter(([, pkg]) => hasNative(pkg.dir)).map(([name]) => name))
 
   for (let grew = true; grew;) {
-    const loaders = [...packages].filter(
-      ([name, pkg]) => !native.has(name) && pkg.deps.some((dep) => native.has(dep)),
-    )
+    const loaders = [...packages].filter(([name, pkg]) => !native.has(name) && pkg.deps.some((dep) => native.has(dep)))
 
     for (const [name] of loaders) native.add(name)
 
