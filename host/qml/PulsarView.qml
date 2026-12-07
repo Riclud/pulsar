@@ -1943,13 +1943,20 @@ ApplicationWindow {
                 gesturePolicy: TapHandler.ReleaseWithinBounds
 
                 // A tap waits out the double-tap interval, so the first half of a double tap is not reported.
+                // A press an overlay owns (a button above the picture) is not the zoomable's tap at all.
                 onTapped: {
+                    if (view.overlayAt(zoomRoot, taps.point.position))
+                        return;
+
                     if (tapCount === 1 && zoomRoot.maxZoom > zoomRoot.minZoom)
                         tapWait.restart();
                     else if (tapCount === 1)
                         view.emitNodeEvent(zoomRoot.nodeData, "tap");
                 }
                 onDoubleTapped: function (point) {
+                    if (view.overlayAt(zoomRoot, point.position))
+                        return;
+
                     tapWait.stop();
 
                     const out = zoomRoot.scaleNow > zoomRoot.minZoom + 0.001;
@@ -5558,6 +5565,43 @@ ApplicationWindow {
     function nativeTapped(item) {
         view.tappedItems.push(item);
         Qt.callLater(view.flushTap);
+    }
+
+    // The topmost item at a point that touch delivery would reach: plain Items do not take touch,
+    // so an Item accepts it only by its own flag or by carrying a pointer handler's control.
+    function topItem(at, x, y) {
+        for (let index = at.children.length - 1; index >= 0; index--) {
+            const child = at.children[index];
+
+            if (!child.visible || child.opacity <= 0)
+                continue;
+
+            const local = child.mapFromItem(at, x, y);
+
+            if (!child.contains(Qt.point(local.x, local.y)))
+                continue;
+
+            if (child.acceptTouchEvents !== true)
+                continue;
+
+            const deeper = topItem(child, local.x, local.y);
+
+            return deeper ?? child;
+        }
+
+        return null;
+    }
+
+    // True when the topmost item at a point of `host` sits outside it: an overlay above owns the point.
+    function overlayAt(host, position) {
+        const scene = host.mapToItem(view.contentItem, position.x, position.y);
+        const top = topItem(view.contentItem, scene.x, scene.y);
+
+        for (let item = top; item; item = item.parent)
+            if (item === host)
+                return false;
+
+        return top !== null;
     }
 
     function nativeEnter(item) {
