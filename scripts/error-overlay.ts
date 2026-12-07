@@ -6,6 +6,9 @@ import { join, resolve } from "path"
 import { prebuilt } from "./lib/pool.ts"
 import { parseInlineSourceMap } from "../cli/sourcemap.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
+import { linkNervRuntime } from "../cli/core.ts"
+
+linkNervRuntime()
 
 const root = resolve(import.meta.dir, "..")
 const binary = join(root, "build", "bin", process.platform === "win32" ? "qml-host-qjs.exe" : "qml-host-qjs")

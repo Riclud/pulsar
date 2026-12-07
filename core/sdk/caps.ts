@@ -1,6 +1,6 @@
-import type { AppPaths, FileStat, FsEncoding } from "../platform.ts"
+import type { AppPaths, FileStat, FsEncoding } from "pulsar-runtime/platform"
 
-export type { AppPaths, FileStat, FsEncoding } from "../platform.ts"
+export type { AppPaths, FileStat, FsEncoding } from "pulsar-runtime/platform"
 
 export type CapHandler = (params: never) => Promise<unknown>
 export type CapRegistry = Record<string, CapHandler>

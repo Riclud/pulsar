@@ -35,8 +35,11 @@ import {
   findLauncher,
   installDependencies,
   linkSdk,
+  nervBinary,
+  nervRoot,
   platformId,
   pulsarRoot,
+  runtimeEntry,
   toolchainVersion,
 } from "./core.ts"
 import { ANDROID_QT_VERSION, buildAndroid, bundleRuntime, installAndroid } from "./android.ts"
@@ -178,9 +181,9 @@ const quickjsBundleText = async (entry: string, assembly: string, sourcemap = fa
   return null
 }
 
-/** The nerv binary to run: `PULSAR_NERV`, or `nerv` on the PATH. */
+/** The nerv binary to run: `PULSAR_NERV`, a build next to the checkout, or `nerv` on the PATH. */
 const findNerv = (): string => {
-  const nerv = process.env.PULSAR_NERV ?? Bun.which("nerv")
+  const nerv = process.env.PULSAR_NERV ?? nervBinary() ?? Bun.which("nerv")
 
   if (!nerv) {
     console.error("pulsar: the app asks for nerv, but nerv is not on the PATH; set PULSAR_NERV to its binary")
@@ -328,7 +331,7 @@ const bundleForNode = async (
     [
       `process.env.PULSAR_BUNDLED = "1";`,
       `globalThis.__PULSAR_SDK_VERSION = ${JSON.stringify(cliVersion())};`,
-      `const { wireApp } = await import(${spec(join(root, "core", "runtime", "main.ts"))});`,
+      `const { wireApp } = await import(${spec(runtimeEntry())});`,
       `await import(${spec(entry)});`,
       `wireApp();`,
       ``,
@@ -626,7 +629,8 @@ const runDesktop = async (appDir: string, watchMode: boolean): Promise<void> => 
   const control = watchMode ? startDesktopControl(appDir, manifest?.name ?? basename(appDir)) : null
   const controlEnv = control ? { PULSAR_DEV_URL: control.url } : {}
 
-  // nerv takes the place of Bun: the bridge starts it on the runtime's sources the same way.
+  // The external engines run the runtime's sources from the nerv checkout; the
+  // bridge starts the engine on PULSAR_RUNTIME_ENTRY.
   if (chosen.engine === "bun" || chosen.engine === "nerv") {
     const bun = chosen.engine === "nerv" ? { path: findNerv(), env: process.env } : bunCommand()
     const child = Bun.spawn([host], {
@@ -637,6 +641,7 @@ const runDesktop = async (appDir: string, watchMode: boolean): Promise<void> => 
         BUN_BIN: bun.path,
         PULSAR_APP: appDir,
         PULSAR_ROOT: pulsarRoot(),
+        PULSAR_RUNTIME_ENTRY: runtimeEntry(),
         ...(watchMode ? { PULSAR_WATCH: "1" } : {}),
       },
     })
@@ -995,14 +1000,14 @@ const build = async () => {
   }
 
   const root = pulsarRoot()
-  const runtimeTs = join(root, "core", "runtime", "main.ts")
+  const runtimeTs = runtimeEntry()
 
   installDependencies(appDir)
   linkSdk(appDir, join(root, "core", "sdk"))
   compileAppShaders(appDir)
 
   if (!existsSync(runtimeTs)) {
-    ui.error(`runtime not found at ${runtimeTs}`)
+    ui.error(`runtime not found at ${runtimeTs}; point PULSAR_NERV_ROOT at the nerv checkout`)
     process.exit(1)
   }
 

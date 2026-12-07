@@ -1,6 +1,6 @@
-import { createRuntime } from "../../../core/runtime/core.ts"
-import { createEmbeddedTransport } from "../../../core/runtime/quickjs_transport.ts"
-import { createQuickJsPlatform } from "../../../core/platform/quickjs.ts"
+import { createRuntime } from "pulsar-runtime/core"
+import { createEmbeddedTransport } from "pulsar-runtime/quickjs-transport"
+import { createQuickJsPlatform } from "pulsar-runtime/quickjs-platform"
 import { App, Button, Column, Text } from "../../../core/sdk/index.ts"
 
 declare const __pulsarManifest: string

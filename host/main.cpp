@@ -180,7 +180,7 @@ static QString gPrimaryLabel;
 static bool gShownAny = false;
 static QVariantMap gTheme;
 
-// Must match PROTOCOL_VERSION in core/runtime/protocol.ts.
+// Must match PROTOCOL_VERSION in the pulsar-runtime package (protocol.ts).
 static constexpr int kBridgeProtocolVersion = 1;
 
 static QString appDir()

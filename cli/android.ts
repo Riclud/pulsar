@@ -16,7 +16,7 @@ import { homedir } from "os"
 import { basename, dirname, join, resolve } from "path"
 import type { AppManifest } from "../core/sdk/manifest.ts"
 import { wantsVideo } from "./app.ts"
-import { cliVersion, platformId, pulsarHome, pulsarRoot, releaseUrl } from "./core.ts"
+import { cliVersion, nervRoot, platformId, pulsarHome, pulsarRoot, releaseUrl } from "./core.ts"
 import { createIgnoreFilter } from "./ignore.ts"
 import { runStage } from "./stage.ts"
 import { ui } from "./ui.ts"
@@ -519,6 +519,7 @@ export const bundleRuntime = (
   sourcemap = false,
 ): { entry: string; result: Promise<BuildOutput> } => {
   const root = pulsarRoot()
+  const runtimePackage = join(nervRoot(), "packages", "pulsar-runtime", "src")
   const runtimeEntry = join(assembly, "entry.ts")
   const spec = (p: string) => JSON.stringify(p.replace(/\\/g, "/"))
 
@@ -528,9 +529,9 @@ export const bundleRuntime = (
       `globalThis.__PULSAR_SDK_VERSION = ${JSON.stringify(cliVersion())};`,
       // The dev bundles (the ones with a source map) tell the SDK to warn about unknown props.
       ...(sourcemap ? [`globalThis.__PULSAR_DEV = true;`] : []),
-      `import { createRuntime } from ${spec(join(root, "core", "runtime", "core.ts"))};`,
-      `import { createEmbeddedTransport } from ${spec(join(root, "core", "runtime", "quickjs_transport.ts"))};`,
-      `import { createQuickJsPlatform } from ${spec(join(root, "core", "platform", "quickjs.ts"))};`,
+      `import { createRuntime } from ${spec(join(runtimePackage, "runtime", "core.ts"))};`,
+      `import { createEmbeddedTransport } from ${spec(join(runtimePackage, "runtime", "quickjs_transport.ts"))};`,
+      `import { createQuickJsPlatform } from ${spec(join(runtimePackage, "platform", "quickjs.ts"))};`,
       ``,
       `const manifest = JSON.parse(__pulsarManifest ?? "null");`,
       `const restored = JSON.parse(__pulsarRestore ?? "null");`,

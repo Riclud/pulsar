@@ -1,4 +1,4 @@
-import { createRuntime } from "../../core/runtime/core.ts"
+import { createRuntime } from "pulsar-runtime/core"
 import { run } from "./app.ts"
 import { createMemoryPlatform } from "./platform.ts"
 import { createFakeTransport } from "./transport.ts"

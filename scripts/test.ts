@@ -6,6 +6,9 @@ import { resolve } from "path"
 import { runPool, testJobs } from "./lib/pool.ts"
 import { suites, type Suite } from "./lib/suites.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
+import { linkNervRuntime } from "../cli/core.ts"
+
+linkNervRuntime()
 
 type Result = {
   name: string

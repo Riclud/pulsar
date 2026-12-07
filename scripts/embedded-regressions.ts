@@ -7,6 +7,9 @@ import { startDrive, type DriveStep } from "./lib/devdrive.ts"
 import { edgeProblem, inertiaProblem } from "./lib/inertia-checks.ts"
 import { prebuilt, runPool, testJobs } from "./lib/pool.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
+import { linkNervRuntime } from "../cli/core.ts"
+
+linkNervRuntime()
 
 type Scenario = {
   name: string

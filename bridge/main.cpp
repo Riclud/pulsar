@@ -141,7 +141,11 @@ int main(int argc, char **argv)
             arguments << script;
     } else {
         program = bunBin;
-        arguments << QDir(projectRoot).filePath(QStringLiteral("core/runtime/main.ts"));
+
+        // The runtime sources live in the nerv checkout; the caller names them.
+        const QString entry = qEnvironmentVariable("PULSAR_RUNTIME_ENTRY");
+
+        arguments << (entry.isEmpty() ? QDir(projectRoot).filePath(QStringLiteral("core/runtime/main.ts")) : entry);
     }
 
     // Deliberately leaked: it must outlive the detached stdin thread. The

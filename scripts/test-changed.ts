@@ -34,16 +34,6 @@ const RULES: readonly Rule[] = [
     run: ["unit", "regressions", "embedded-qml", "layout"],
   },
   { why: "SDK: unit tests", match: /^core\/sdk\//, run: ["unit"] },
-  {
-    why: "capabilities: unit, plus QuickJS runtime checks",
-    match: /^core\/caps\//,
-    run: ["unit", "portable", "embedded"],
-  },
-  {
-    why: "runtime and platform: unit, portable, embedded and the end-to-end smoke",
-    match: /^core\/(runtime|platform)(\/|\.ts$)/,
-    run: ["unit", "portable", "embedded", "embedded-qml", "smoke"],
-  },
   { why: "CLI: unit, plus smoke (it runs `pulsar build`)", match: /^cli\//, run: ["unit", "smoke"] },
   {
     why: "native host and QML: rebuild, then every host suite",

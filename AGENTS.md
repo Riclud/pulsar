@@ -2,9 +2,13 @@
 
 Pulsar builds native desktop and Android apps from TypeScript, drawn by Qt. Code style: `~/.claude/skills/my-code-style/SKILL.md` for TS/JS and commits.
 
+## The runtime lives in nerv
+
+The engine-side runtime (protocol, transports, platform adapters, capability implementations) is the `packages/pulsar-runtime` package of the sibling nerv checkout; `PULSAR_NERV_ROOT` names it (default `../nerv`), and `bun run setup` links it into `node_modules/pulsar-runtime`. The SDK imports its platform types (`pulsar-runtime/platform`) and exposes its runtime-side internals under `pulsar/runtime`. Tests of the package run in the nerv repo (`bun test packages/pulsar-runtime`, or `nerv test` there).
+
 ## Build
 
-- First time: `bun install`, then `bun run setup` (cmake configure into `build/`, Unix Makefiles; do not change that generator).
+- First time: `bun install`, then `bun run setup` (links the nerv runtime package, then cmake configure into `build/`, Unix Makefiles; do not change that generator).
 - Rebuild: `bun run build` (Release). Tests rebuild what they need on their own.
 - ccache is used automatically when installed (CMakeLists.txt); nothing to configure.
 - Parallel compile jobs (`bun run build`, the test runner, `pulsar build --target android`) follow the cores and the available memory, about 1.5 GB per job (`cli/jobs.ts`). `PULSAR_BUILD_JOBS=n` overrides it. A machine without swap can freeze under heavy parallel builds: enable swap (zram is enough) or lower the count.
@@ -18,8 +22,6 @@ Run `bun run test:changed`. It selects suites from files changed against main (c
 | docs, site, markdown                    | nothing                                                                                               |
 | `*.test.ts` in core or cli              | unit                                                                                                  |
 | `core/sdk`                              | unit (UI tree files: ui, jsx, reactive, nav, theme, responsive also run regressions and embedded-qml) |
-| `core/caps`                             | unit, portable, embedded                                                                              |
-| `core/runtime`, `core/platform`         | unit, portable, embedded, embedded-qml, smoke                                                         |
 | `cli`                                   | unit, smoke                                                                                           |
 | `host/`, QML, `CMakeLists.txt`          | rebuild, then embedded, embedded-qml, regressions, error-overlay, layout, smoke                       |
 | `tests/layout/`                         | layout                                                                                                |

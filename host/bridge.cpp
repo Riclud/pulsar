@@ -33,7 +33,7 @@ namespace {
 
 constexpr quint8 kFrameControl = 0x01;
 constexpr quint8 kFrameData = 0x02;
-constexpr quint32 kMaxFrame = 64u << 20; // 64 MiB, mirrors core/runtime/protocol.ts
+constexpr quint32 kMaxFrame = 64u << 20; // 64 MiB, mirrors the protocol of the pulsar-runtime package
 
 quint32 readU32LE(const char *p)
 {
@@ -154,13 +154,14 @@ void Bridge::startBridge()
     if (!rootEnv.isEmpty()) {
         qmlRootDir = QString::fromLocal8Bit(rootEnv);
     } else {
-        // Walk up from the executable until the runtime is found, so an
+        // Walk up from the executable until the distribution is found, so an
         // installed layout (bin/ + core/ + app/) works just like the dev one
-        // (zig-out/bin/ + core/).
+        // (zig-out/bin/ + core/). The runtime itself lives in the nerv checkout;
+        // the bridge is told about it through PULSAR_RUNTIME_ENTRY.
         QDir dir(appDir);
 
         for (int i = 0; i < 8; ++i) {
-            if (QFileInfo::exists(dir.filePath(QStringLiteral("core/runtime/main.ts")))) {
+            if (QFileInfo::exists(dir.filePath(QStringLiteral("core/sdk/package.json")))) {
                 qmlRootDir = dir.absolutePath();
                 break;
             }

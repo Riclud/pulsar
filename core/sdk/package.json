@@ -8,6 +8,7 @@
   "exports": {
     ".": "./index.ts",
     "./jsx-runtime": "./jsx-runtime.ts",
-    "./jsx-dev-runtime": "./jsx-dev-runtime.ts"
+    "./jsx-dev-runtime": "./jsx-dev-runtime.ts",
+    "./runtime": "./runtime.ts"
   }
 }

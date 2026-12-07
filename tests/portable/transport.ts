@@ -1,4 +1,4 @@
-import type { Transport } from "../../core/runtime/framing.ts"
+import type { Transport } from "pulsar-runtime/framing"
 
 export interface SentMessage {
   message: unknown

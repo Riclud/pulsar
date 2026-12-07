@@ -1,4 +1,4 @@
-import type { AppPaths, FileStat, Platform } from "../../core/platform.ts"
+import type { AppPaths, FileStat, Platform } from "pulsar-runtime/platform"
 
 const dirs: AppPaths = {
   data: "/data",

@@ -12,7 +12,7 @@
     "start": "bun --filter hello start",
     "editor-config": "cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && ln -sf build/compile_commands.json compile_commands.json",
     "clean": "rm -rf build compile_commands.json",
-    "setup": "bun install && cmake -S . -B build",
+    "setup": "bun install && bun scripts/link-nerv.ts && cmake -S . -B build",
     "test": "bun scripts/test.ts",
     "test:changed": "bun scripts/test-changed.ts",
     "test:unit": "bun test core",

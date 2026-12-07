@@ -20,6 +20,55 @@ export const pulsarRoot = (): string => {
 /** True when this is the single-file `pulsar` binary, which carries Bun inside. */
 export const isCompiled = (): boolean => /\$bunfs|~BUN/.test(import.meta.dir)
 
+/** Root of the nerv checkout that carries the runtime package. */
+export const nervRoot = (): string => {
+  const root = process.env.PULSAR_NERV_ROOT
+
+  if (root) return resolve(root)
+
+  return resolve(pulsarRoot(), "..", "nerv")
+}
+
+/** The runtime sources, which live in the nerv checkout, not here. */
+export const runtimeEntry = (): string => {
+  return join(nervRoot(), "packages", "pulsar-runtime", "src", "runtime", "main.ts")
+}
+
+/** A nerv binary built next to its sources, when there is one. */
+export const nervBinary = (): string | null => {
+  const binary = join(nervRoot(), "target", "release", process.platform === "win32" ? "nerv.exe" : "nerv")
+
+  return existsSync(binary) ? binary : null
+}
+
+/**
+ * Links the nerv runtime package into this repo's node_modules, so tests and
+ * tooling resolve `pulsar-runtime` like an installed package.
+ */
+export const linkNervRuntime = (): boolean => {
+  const root = pulsarRoot()
+  const nodeModules = join(root, "node_modules")
+  const link = join(nodeModules, "pulsar-runtime")
+  const pkg = join(nervRoot(), "packages", "pulsar-runtime")
+
+  if (!existsSync(join(pkg, "package.json"))) return false
+
+  try {
+    if (realpathSync(link) === realpathSync(pkg)) return true
+  } catch {}
+
+  rmSync(link, { recursive: true, force: true })
+  mkdirSync(nodeModules, { recursive: true })
+
+  try {
+    symlinkSync(relative(nodeModules, pkg) || pkg, link, "dir")
+  } catch {
+    cpSync(pkg, link, { recursive: true })
+  }
+
+  return true
+}
+
 /**
  * How to run Bun: the binary that runs this CLI. The single-file `pulsar`
  * acts as Bun when `BUN_BE_BUN` is set, so no separate Bun is needed.

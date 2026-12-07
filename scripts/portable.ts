@@ -5,6 +5,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join, resolve } from "path"
 
+import { linkNervRuntime } from "../cli/core.ts"
+
+linkNervRuntime()
+
 const root = resolve(import.meta.dir, "..")
 const qjs = process.env.QJS ?? "qjs"
 
