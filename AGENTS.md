@@ -6,6 +6,8 @@ Pulsar builds native desktop and Android apps from TypeScript, drawn by Qt. Code
 
 The engine-side runtime (protocol, transports, platform adapters, capability implementations) is the `packages/pulsar-runtime` package of the sibling nerv checkout; `PULSAR_NERV_ROOT` names it (default `../nerv`), and `bun run setup` links it into `node_modules/pulsar-runtime`. The SDK imports its platform types (`pulsar-runtime/platform`) and exposes its runtime-side internals under `pulsar/runtime`. Tests of the package run in the nerv repo (`bun test packages/pulsar-runtime`, or `nerv test` there).
 
+Performance rule: **JS orchestrates, Rust computes**. Apps run on nerv (QuickJS-ng, no JIT), so anything CPU-bound — hashing, parsing, diffing, encoding — belongs in a Rust op (nerv) or the host, never in a JS loop. A rerender that diffed 1000 rows in JS costs ~44 ms under nerv against ~4 ms under Bun's JIT; keep JS off such paths, use the existing frame-slicing (`PULSAR_SLICE_MS`) meanwhile, and profile with `rerender-profile.ts` at the repo root when moving work out.
+
 ## Build
 
 - First time: `bun install`, then `bun run setup` (links the nerv runtime package, then cmake configure into `build/`, Unix Makefiles; do not change that generator).
