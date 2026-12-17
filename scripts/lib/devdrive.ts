@@ -7,6 +7,8 @@ export type DriveStep = {
 export type DriveSession = {
   url: string
   replies: Array<{ id: number; ok: boolean; value: unknown }>
+  /** Queues one command now; its request id is the return value. */
+  push: (cmd: Record<string, unknown>) => number
   stop: () => void
 }
 
@@ -20,10 +22,15 @@ export const startDrive = (steps: readonly DriveStep[]): DriveSession => {
 
   let wake: (() => void) | undefined
   let started = false
+  let requests = 0
 
-  const push = (command: Record<string, unknown>) => {
-    queue.push(command)
+  const push = (command: Record<string, unknown>): number => {
+    const request = ++requests
+
+    queue.push({ kind: "cmd", request, ts: Date.now(), ...command })
     wake?.()
+
+    return request
   }
 
   const arm = () => {
@@ -31,8 +38,8 @@ export const startDrive = (steps: readonly DriveStep[]): DriveSession => {
 
     started = true
 
-    steps.forEach((step, index) => {
-      setTimeout(() => push({ kind: "cmd", request: index + 1, ts: Date.now(), ...step.cmd }), step.at)
+    steps.forEach((step) => {
+      setTimeout(() => push(step.cmd), step.at)
     })
   }
 
@@ -77,6 +84,7 @@ export const startDrive = (steps: readonly DriveStep[]): DriveSession => {
   return {
     url: `http://127.0.0.1:${server.port}/`,
     replies,
+    push,
     stop: () => void server.stop(true),
   }
 }

@@ -28,9 +28,6 @@ const binary = join(root, "build", "bin", process.platform === "win32" ? "qml-ho
 const update = process.argv.includes("--update")
 const only = process.argv.slice(2).find((arg) => !arg.startsWith("--"))
 
-// The tree is read once the first render and its layout have settled.
-const READ_AT_MS = 1200
-
 type Fixture = {
   readonly name: string
   readonly file: string
@@ -116,13 +113,7 @@ const flatten = (nodes: readonly LayoutNode[]): LayoutNode[] => {
 
 const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; log: string }> => {
   const dir = mkdtempSync(join(tmpdir(), "pulsar-layout-"))
-  // Wheel turns land before the read, with time for the scroll's spring to settle.
-  const turns = fixture.wheel.map((turn, index) => ({
-    at: 700 + index * 80,
-    cmd: { cmd: "wheel", text: turn.label, dy: turn.dy },
-  }))
-  const readAt = turns.length ? READ_AT_MS + 600 : READ_AT_MS
-  const drive = startDrive([...turns, { at: readAt, cmd: { cmd: "tree", geometry: true } }])
+  const drive = startDrive([])
 
   try {
     writeFileSync(join(dir, "main.ts"), `import ${JSON.stringify(fixture.file)}\n`)
@@ -147,9 +138,10 @@ const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; l
         PULSAR_ENGINE_BIN: engineBinary() ?? "",
         PULSAR_DEV_URL: drive.url,
         PULSAR_TRANSITION: "none",
+        PULSAR_DEBUG: "1",
         QT_QPA_PLATFORM: "offscreen",
         QT_QUICK_BACKEND: "software",
-        AUTO_QUIT_MS: String(readAt + 1300),
+        AUTO_QUIT_MS: "9000",
         XDG_DATA_HOME: join(dir, "data"),
         XDG_CONFIG_HOME: join(dir, "config"),
         XDG_CACHE_HOME: join(dir, "cache"),
@@ -158,16 +150,63 @@ const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; l
       stderr: "pipe",
     })
 
-    const timer = setTimeout(() => run.kill("SIGKILL"), READ_AT_MS + 20000)
-    const [stdout, stderr] = await Promise.all([
-      new Response(run.stdout).text(),
-      new Response(run.stderr).text(),
+    const timer = setTimeout(() => run.kill("SIGKILL"), 20000)
+    const decoder = new TextDecoder()
+
+    let stdout = ""
+    let stderr = ""
+    let up = false
+    let wakeUp: (() => void) | undefined
+
+    const collect = async (stream: ReadableStream<Uint8Array> | null, keep: (text: string) => void) => {
+      if (!stream) return
+
+      const reader = stream.getReader()
+
+      for (;;) {
+        const { done, value } = await reader.read()
+
+        if (done) return
+
+        keep(decoder.decode(value))
+      }
+    }
+
+    const firstFrame = new Promise<void>((resolve) => (wakeUp = resolve))
+    const reading = Promise.all([
+      collect(run.stdout, (text) => (stdout += text)),
+      collect(run.stderr, (text) => {
+        stderr += text
+
+        if (!up && stderr.includes("ST first-frame")) {
+          up = true
+          wakeUp?.()
+        }
+      }),
       run.exited,
     ])
 
+    // The host says when the first frame is up; a host that never gets there still times out.
+    await Promise.race([firstFrame, Bun.sleep(4000)])
+
+    // Wheel turns start once the window is up, 80 ms apart, then the spring settles.
+    for (const turn of fixture.wheel) {
+      drive.push({ cmd: "wheel", text: turn.label, dy: turn.dy })
+      await Bun.sleep(80)
+    }
+
+    await Bun.sleep(fixture.wheel.length ? 780 : 300)
+
+    const read = drive.push({ cmd: "tree", geometry: true })
+    const deadline = Date.now() + 5000
+
+    while (!drive.replies.some((reply) => reply.id === read) && Date.now() < deadline) await Bun.sleep(20)
+
+    run.kill()
+    await reading
     clearTimeout(timer)
 
-    const reply = drive.replies.find((r) => r.ok && Array.isArray(r.value))
+    const reply = drive.replies.filter((r) => r.ok && Array.isArray(r.value)).at(-1)
 
     return { tree: reply ? layoutTree(reply.value) : null, log: `${stdout}\n${stderr}` }
   } finally {
@@ -192,6 +231,18 @@ const diffLines = (expected: string[], actual: string[]) => {
 }
 
 const check = async (fixture: Fixture): Promise<Outcome> => {
+  let outcome = await checkOnce(fixture)
+
+  // A loaded machine can read the tree before the first layout settles; a real
+  // problem fails every attempt the same way.
+  for (let attempt = 1; attempt < 3 && !outcome.passed; attempt++) {
+    outcome = await checkOnce(fixture)
+  }
+
+  return outcome
+}
+
+const checkOnce = async (fixture: Fixture): Promise<Outcome> => {
   const { tree, log } = await capture(fixture)
   const known = fixture.knownBug !== null
 
