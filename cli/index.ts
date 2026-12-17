@@ -270,6 +270,7 @@ const bundleForNerv = async (entry: string, assembly: string, external: string[]
       builder.onResolve({ filter: /^(pulsar|react)\/jsx-(dev-)?runtime$/ }, (args) => ({
         path: join(root, "core", "sdk", `${args.path.slice(args.path.indexOf("/") + 1)}.ts`),
       }))
+
     },
   }
 
@@ -278,7 +279,8 @@ const bundleForNerv = async (entry: string, assembly: string, external: string[]
     target: "bun",
     format: "esm",
     plugins: [plugin],
-    external,
+    // nerv's own modules are served by the engine that runs the bundle.
+    external: [...external, "nerv:*"],
   })
 
   if (!result.success) {
