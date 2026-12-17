@@ -6,10 +6,12 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QVariant>
 
 #include <quickjs.h>
 
 #include <atomic>
+#include <functional>
 
 class QTimer;
 
@@ -39,6 +41,12 @@ JSValue jsPulsarSetTimeout(JSContext *, JSValueConst, int, JSValueConst *);
 JSValue jsPulsarSetInterval(JSContext *, JSValueConst, int, JSValueConst *);
 JSValue jsPulsarClearTimer(JSContext *, JSValueConst, int, JSValueConst *);
 
+/** The result of a file call that ran off the JS thread. */
+struct FsOutcome {
+    QVariant value;
+    QString error;
+};
+
 /**
  * Embedded QuickJS runtime. The engine-neutral TS core runs inside it and
  * talks to the host over an in-process transport; platform calls go through
@@ -65,6 +73,9 @@ public:
 
     void runJobs();
 
+    /** Runs `work` off the JS thread and settles the returned promise with its outcome. */
+    JSValue startFsCall(JSContext *context, std::function<FsOutcome()> work);
+
     /** Stops running JS. Safe from any thread; the next reset() clears it. */
     void requestInterrupt();
 
@@ -87,6 +98,11 @@ private:
         JSValue reason = JS_UNDEFINED;
     };
 
+    struct PendingFs {
+        JSValue resolve = JS_UNDEFINED;
+        JSValue reject = JS_UNDEFINED;
+    };
+
     static void trackRejection(JSContext *context, JSValueConst promise, JSValueConst reason, bool handled,
                                void *opaque);
 
@@ -106,12 +122,17 @@ private:
     void fireTimer(int id);
     void clearTimer(int id);
 
+    void settleFs(quint64 token, const FsOutcome &outcome);
+    void cancelFsCalls();
+
     JSRuntime *runtime_ = nullptr;
     JSContext *context_ = nullptr;
     QJsonObject manifest_;
     QJsonObject restoreState_;
     QString appDir_;
     QHash<int, TimerEntry> timers_;
+    QHash<quint64, PendingFs> fsCalls_;
+    quint64 nextFsCall_ = 1;
     QList<PendingRejection> rejections_;
     bool rejectionFlushQueued_ = false;
     int nextTimer_ = 1;

@@ -11,6 +11,7 @@
 #include <QJsonValue>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
 
@@ -226,6 +227,7 @@ void QuickJsRuntime::clearRejections()
 void QuickJsRuntime::reset()
 {
     clearRejections();
+    cancelFsCalls();
 
     for (auto it = timers_.begin(); it != timers_.end(); ++it) {
         if (it->timer) {
@@ -543,6 +545,97 @@ void QuickJsRuntime::runJobs()
         reportException(QStringLiteral("job"));
 }
 
+JSValue QuickJsRuntime::startFsCall(JSContext *context, std::function<FsOutcome()> work)
+{
+    JSValue resolving[2];
+    JSValue promise = JS_NewPromiseCapability(context, resolving);
+
+    if (JS_IsException(promise))
+        return promise;
+
+    const quint64 token = nextFsCall_++;
+
+    fsCalls_.insert(token, PendingFs{ resolving[0], resolving[1] });
+
+    QThreadPool::globalInstance()->start([this, token, work = std::move(work)]() {
+        const FsOutcome outcome = work();
+
+        QMetaObject::invokeMethod(this, [this, token, outcome]() { settleFs(token, outcome); },
+                                  Qt::QueuedConnection);
+    });
+
+    return promise;
+}
+
+void QuickJsRuntime::settleFs(quint64 token, const FsOutcome &outcome)
+{
+    if (!context_)
+        return;
+
+    const PendingFs call = fsCalls_.take(token);
+
+    if (JS_IsUndefined(call.resolve))
+        return;
+
+    JSValue argument = JS_UNDEFINED;
+    JSValue function = call.resolve;
+
+    if (outcome.error.isEmpty()) {
+        switch (outcome.value.typeId()) {
+        case QMetaType::Bool:
+            argument = JS_NewBool(context_, outcome.value.toBool());
+            break;
+        case QMetaType::QStringList: {
+            argument = JS_NewArray(context_);
+            const QStringList list = outcome.value.toStringList();
+            uint32_t index = 0;
+
+            for (const QString &entry : list) {
+                const QByteArray text = entry.toUtf8();
+                JS_SetPropertyUint32(context_, argument, index++,
+                                     JS_NewStringLen(context_, text.constData(), text.size()));
+            }
+            break;
+        }
+        default: {
+            const QByteArray text = outcome.value.toString().toUtf8();
+            argument = JS_NewStringLen(context_, text.constData(), text.size());
+        }
+        }
+    } else {
+        function = call.reject;
+        argument = JS_NewError(context_);
+        const QByteArray message = outcome.error.toUtf8();
+        JS_DefinePropertyValueStr(context_, argument, "message",
+                                 JS_NewStringLen(context_, message.constData(), message.size()),
+                                 JS_PROP_C_W_E);
+    }
+
+    JSValue result = JS_Call(context_, function, JS_UNDEFINED, 1, &argument);
+
+    if (JS_IsException(result))
+        reportException(QStringLiteral("fs call"));
+
+    JS_FreeValue(context_, result);
+    JS_FreeValue(context_, argument);
+    JS_FreeValue(context_, call.resolve);
+    JS_FreeValue(context_, call.reject);
+
+    runJobs();
+}
+
+void QuickJsRuntime::cancelFsCalls()
+{
+    if (context_) {
+        for (const PendingFs &call : std::as_const(fsCalls_)) {
+            JS_FreeValue(context_, call.resolve);
+            JS_FreeValue(context_, call.reject);
+        }
+    }
+
+    fsCalls_.clear();
+}
+
 void QuickJsRuntime::reportException(const QString &scope)
 {
     JSValue exception = JS_GetException(context_);
@@ -815,17 +908,19 @@ JSValue jsPulsarReadFile(JSContext *ctx, JSValueConst, int argc, JSValueConst *a
     const QString path = toQString(ctx, argv[0]);
     const QString encoding = argc > 1 ? toQString(ctx, argv[1]) : QStringLiteral("utf8");
 
-    QFile file(path);
+    return self(ctx)->startFsCall(ctx, [path, encoding]() {
+        QFile file(path);
 
-    if (!file.open(QIODevice::ReadOnly))
-        return JS_ThrowTypeError(ctx, "ENOENT: %s", path.toUtf8().constData());
+        if (!file.open(QIODevice::ReadOnly))
+            return FsOutcome{ {}, QStringLiteral("ENOENT: %1").arg(path) };
 
-    const QByteArray data = file.readAll();
+        const QByteArray data = file.readAll();
 
-    if (encoding == QLatin1String("base64"))
-        return JS_NewString(ctx, data.toBase64().constData());
+        if (encoding == QLatin1String("base64"))
+            return FsOutcome{ QString::fromLatin1(data.toBase64()), {} };
 
-    return JS_NewStringLen(ctx, data.constData(), data.size());
+        return FsOutcome{ QString::fromUtf8(data), {} };
+    });
 }
 
 JSValue jsPulsarWriteFile(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
@@ -837,14 +932,16 @@ JSValue jsPulsarWriteFile(JSContext *ctx, JSValueConst, int argc, JSValueConst *
     const QString encoding = argc > 2 ? toQString(ctx, argv[2]) : QStringLiteral("utf8");
     const QByteArray data = fileContent(ctx, argv[1], encoding);
 
-    QDir().mkpath(QFileInfo(path).absolutePath());
+    return self(ctx)->startFsCall(ctx, [path, data]() {
+        QDir().mkpath(QFileInfo(path).absolutePath());
 
-    QFile file(path);
+        QFile file(path);
 
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
-        return JS_NewBool(ctx, false);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return FsOutcome{ false, {} };
 
-    return JS_NewBool(ctx, file.write(data) == data.size());
+        return FsOutcome{ file.write(data) == data.size(), {} };
+    });
 }
 
 JSValue jsPulsarWriteFileAtomic(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
@@ -856,20 +953,22 @@ JSValue jsPulsarWriteFileAtomic(JSContext *ctx, JSValueConst, int argc, JSValueC
     const QString encoding = argc > 2 ? toQString(ctx, argv[2]) : QStringLiteral("utf8");
     const QByteArray data = fileContent(ctx, argv[1], encoding);
 
-    QDir().mkpath(QFileInfo(path).absolutePath());
+    return self(ctx)->startFsCall(ctx, [path, data]() {
+        QDir().mkpath(QFileInfo(path).absolutePath());
 
-    QSaveFile file(path);
+        QSaveFile file(path);
 
-    if (!file.open(QIODevice::WriteOnly))
-        return JS_NewBool(ctx, false);
+        if (!file.open(QIODevice::WriteOnly))
+            return FsOutcome{ false, {} };
 
-    if (file.write(data) != data.size()) {
-        file.cancelWriting();
+        if (file.write(data) != data.size()) {
+            file.cancelWriting();
 
-        return JS_NewBool(ctx, false);
-    }
+            return FsOutcome{ false, {} };
+        }
 
-    return JS_NewBool(ctx, file.commit());
+        return FsOutcome{ file.commit(), {} };
+    });
 }
 
 JSValue jsPulsarAppendFile(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
@@ -881,12 +980,14 @@ JSValue jsPulsarAppendFile(JSContext *ctx, JSValueConst, int argc, JSValueConst 
     const QString encoding = argc > 2 ? toQString(ctx, argv[2]) : QStringLiteral("utf8");
     const QByteArray data = fileContent(ctx, argv[1], encoding);
 
-    QFile file(path);
+    return self(ctx)->startFsCall(ctx, [path, data]() {
+        QFile file(path);
 
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Append))
-        return JS_NewBool(ctx, false);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Append))
+            return FsOutcome{ false, {} };
 
-    return JS_NewBool(ctx, file.write(data) == data.size());
+        return FsOutcome{ file.write(data) == data.size(), {} };
+    });
 }
 
 JSValue jsPulsarAppendBytes(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
@@ -900,33 +1001,33 @@ JSValue jsPulsarAppendBytes(JSContext *ctx, JSValueConst, int argc, JSValueConst
     if (!data && length > 0)
         return JS_EXCEPTION;
 
-    QFile file(toQString(ctx, argv[0]));
+    const QString path = toQString(ctx, argv[0]);
+    const QByteArray bytes(reinterpret_cast<const char *>(data), static_cast<qsizetype>(length));
 
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Append))
-        return JS_NewBool(ctx, false);
+    return self(ctx)->startFsCall(ctx, [path, bytes]() {
+        QFile file(path);
 
-    const qint64 size = static_cast<qint64>(length);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Append))
+            return FsOutcome{ false, {} };
 
-    return JS_NewBool(ctx, file.write(reinterpret_cast<const char *>(data), size) == size);
+        return FsOutcome{ file.write(bytes) == bytes.size(), {} };
+    });
 }
 
 JSValue jsPulsarListDir(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
 {
     const QString path = argc > 0 ? toQString(ctx, argv[0]) : QStringLiteral(".");
-    const QDir dir(path);
-    const QFileInfoList entries = dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot);
 
-    JSValue array = JS_NewArray(ctx);
-    uint32_t index = 0;
+    return self(ctx)->startFsCall(ctx, [path]() {
+        QStringList names;
+        const QFileInfoList entries = QDir(path).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot);
 
-    for (const QFileInfo &entry : entries) {
-        const QByteArray name =
-            (entry.isDir() ? entry.fileName() + QStringLiteral("/") : entry.fileName()).toUtf8();
+        for (const QFileInfo &entry : entries) {
+            names.append(entry.isDir() ? entry.fileName() + QStringLiteral("/") : entry.fileName());
+        }
 
-        JS_SetPropertyUint32(ctx, array, index++, JS_NewStringLen(ctx, name.constData(), name.size()));
-    }
-
-    return array;
+        return FsOutcome{ names, {} };
+    });
 }
 
 JSValue jsPulsarExists(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
@@ -973,18 +1074,21 @@ JSValue jsPulsarRemove(JSContext *ctx, JSValueConst, int argc, JSValueConst *arg
 
     const QString path = toQString(ctx, argv[0]);
     const bool recursive = argc > 1 ? JS_ToBool(ctx, argv[1]) : false;
-    const QFileInfo info(path);
 
-    if (!info.exists() && !info.isSymLink())
-        return JS_NewBool(ctx, true);
+    return self(ctx)->startFsCall(ctx, [path, recursive]() {
+        const QFileInfo info(path);
 
-    if (info.isDir()) {
-        if (recursive) return JS_NewBool(ctx, QDir(path).removeRecursively());
+        if (!info.exists() && !info.isSymLink())
+            return FsOutcome{ true, {} };
 
-        return JS_NewBool(ctx, QDir().rmdir(path));
-    }
+        if (info.isDir()) {
+            if (recursive) return FsOutcome{ QDir(path).removeRecursively(), {} };
 
-    return JS_NewBool(ctx, QFile::remove(path));
+            return FsOutcome{ QDir().rmdir(path), {} };
+        }
+
+        return FsOutcome{ QFile::remove(path), {} };
+    });
 }
 
 JSValue jsPulsarRename(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
@@ -1009,15 +1113,24 @@ JSValue jsPulsarCopy(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
     if (argc < 2)
         return JS_NewBool(ctx, false);
 
-    return JS_NewBool(ctx, copyRecursive(toQString(ctx, argv[0]),
-                                                 toQString(ctx, argv[1])));
+    const QString from = toQString(ctx, argv[0]);
+    const QString to = toQString(ctx, argv[1]);
+
+    return self(ctx)->startFsCall(ctx, [from, to]() {
+        return FsOutcome{ copyRecursive(from, to), {} };
+    });
 }
 
 JSValue jsPulsarMoveToTrash(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
 {
     if (argc < 1)
         return JS_NewBool(ctx, false);
-    return JS_NewBool(ctx, QFile::moveToTrash(toQString(ctx, argv[0])));
+
+    const QString path = toQString(ctx, argv[0]);
+
+    return self(ctx)->startFsCall(ctx, [path]() {
+        return FsOutcome{ QFile::moveToTrash(path), {} };
+    });
 }
 
 JSValue jsPulsarOpenUrl(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv)
