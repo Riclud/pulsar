@@ -66,9 +66,8 @@ const profile = (count: number, label: string): void => {
       const answer = engine("profile", nodes)
 
       engineMs += performance.now() - started
-
       // The second round is the first one with a tree to diff against.
-      if (round === 2) engineBytes = answer?.text.length ?? 0
+      engineBytes = round === 2 ? (answer?.text.length ?? 0) : engineBytes
     }
 
     if (round === 1) {
