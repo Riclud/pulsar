@@ -41,6 +41,7 @@
     ".cache",
     "examples/*/dist",
     "examples/*/build",
+    "examples/engine-compare",
     "tests/apps/*/build",
     "site",
     "edge"
