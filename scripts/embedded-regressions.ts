@@ -1208,11 +1208,11 @@ const scenarios: Scenario[] = [
     fixture: "scroll-hidden-wheel",
     serial: true,
     quickjsDesktop: true,
-    env: { AUTO_QUIT_MS: "2600" },
+    env: { AUTO_QUIT_MS: "3200" },
     // The wheel moves the scroll through the host's inertia, as a mouse does.
     drive: [
-      ...[400, 450, 500, 550, 600].map((at) => ({ at, cmd: { cmd: "wheel", dy: 120, x: 50, y: 120 } })),
-      { at: 1900, cmd: { cmd: "pointer", action: "click", x: 50, y: 120 } },
+      ...[800, 850, 900, 950, 1000].map((at) => ({ at, cmd: { cmd: "wheel", dy: 120, x: 50, y: 120 } })),
+      { at: 2600, cmd: { cmd: "pointer", action: "click", x: 50, y: 120 } },
     ],
     check: (output) => {
       const clicked = output.match(/CLICK (\d+)/)

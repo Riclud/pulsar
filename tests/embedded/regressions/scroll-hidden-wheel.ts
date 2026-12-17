@@ -34,11 +34,11 @@ app.window("main").render(() => {
 
 setTimeout(() => {
   view.shown = false
-}, 900)
+}, 1400)
 // A change under the hidden screen makes the layout collapse the content and clamp the scroll to the top.
 setTimeout(() => {
   view.rows = 41
-}, 1100)
+}, 1600)
 setTimeout(() => {
   view.shown = true
-}, 1500)
+}, 2000)
