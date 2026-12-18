@@ -131,6 +131,10 @@ Everything else is on **[pulsarjs.org](https://pulsarjs.org)**:
 The same reference is in [`docs/reference.md`](docs/reference.md), and the history is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+The runtime under the apps is [nerv](https://github.com/Riclud/nerv), the small JS/TS runtime
+in Rust that lives in its own repository. `bun run setup` links it into this checkout
+(`PULSAR_NERV_ROOT` names it, a sibling `nerv` by default).
+
 ## License
 
 MIT, see [`LICENSE`](LICENSE). Pulsar links Qt (LGPL-3.0) dynamically, see
