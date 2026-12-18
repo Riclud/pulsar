@@ -1,4 +1,5 @@
 import { Computation, signal } from "./reactive.ts"
+import { pruneTemplates, setTemplateHost, withRowScope, type Template, type TemplateState } from "./template.ts"
 import type { ColorValue } from "./theme.ts"
 import { warnUnknownProps } from "./unknown-props.ts"
 
@@ -1530,10 +1531,18 @@ export const list = <T>(options: ListOptions<T>): UiNode => {
   const { items, render, keyOf, memo, onScroll, controller, ...rest } = options
   const props = withController(rest, controller)
   const itemKeys = items.map((item, index) => keyOf?.(item, index) ?? implicitItemKey(item) ?? index)
-  const children =
-    memo && currentInstance
-      ? memoRows(currentInstance, items, itemKeys, render)
-      : items.map((item, index) => render(item, index))
+
+  let children: UiNode[]
+
+  if (memo && currentInstance) {
+    children = memoRows(currentInstance, items, itemKeys, render)
+  } else {
+    const position = currentInstance?.calls.get(ROW_SCOPE) ?? 0
+
+    if (currentInstance) currentInstance.calls.set(ROW_SCOPE, position + 1)
+
+    children = items.map((item, index) => withRowScope(`rows:${position}:${index}`, () => render(item, index)))
+  }
 
   if (!onScroll) return makeNode("list", { ...props, itemKeys }, children)
 
@@ -2198,6 +2207,8 @@ export interface ComponentInstance {
   props: Record<string, unknown>
   args: UiChild[]
   render: () => UiNode | UiNode[] | null
+  templates: Map<Template, Map<string, TemplateState>>
+  templateGeneration: number
   computation: Computation
   node: UiNode | UiNode[] | null
   dirty: boolean
@@ -2238,6 +2249,8 @@ const createInstance = (root: UiRoot | null, parent: ComponentInstance | null, p
     }),
     node: null,
     dirty: true,
+    templates: new Map(),
+    templateGeneration: 0,
     parent,
     depth: parent ? parent.depth + 1 : 0,
     instances: new Map(),
@@ -2280,6 +2293,7 @@ const disposeInstance = (instance: ComponentInstance): void => {
   }
 
   instance.instances.clear()
+  instance.templates.clear()
 
   for (const cleanup of instance.cleanups.splice(0)) cleanup()
 }
@@ -2297,14 +2311,18 @@ const removeUnseenInstances = (instance: ComponentInstance): void => {
 
 const withInstance = <T>(instance: ComponentInstance, fn: () => T): T => {
   const previous = currentInstance
+  const previousHost = setTemplateHost(instance)
 
   currentInstance = instance
   instance.seen.clear()
   instance.calls.clear()
+  instance.templateGeneration++
 
   try {
     return instance.computation.run(fn)
   } finally {
+    pruneTemplates(instance)
+    setTemplateHost(previousHost)
     currentInstance = previous
     instance.dirty = false
     instance.root.dirty.delete(instance)
