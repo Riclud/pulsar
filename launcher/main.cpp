@@ -320,6 +320,10 @@ int main(int argc, char **argv)
 
         setEnv("PULSAR_RUNTIME", (fs::exists(nerv, ec) ? nerv : node).string());
         setEnv("PULSAR_RUNTIME_SCRIPT", (root / "runtime.mjs").string());
+
+        // Precompiled bytecode of the runtime bundle, when the build shipped it.
+        if (fs::exists(root / "bytecode", ec))
+            setEnv("PULSAR_BYTECODE_DIR", (root / "bytecode").string());
     }
 
     const std::string hostStr = host.string();

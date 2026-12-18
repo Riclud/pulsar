@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -270,7 +271,6 @@ const bundleForNerv = async (entry: string, assembly: string, external: string[]
       builder.onResolve({ filter: /^(pulsar|react)\/jsx-(dev-)?runtime$/ }, (args) => ({
         path: join(root, "core", "sdk", `${args.path.slice(args.path.indexOf("/") + 1)}.ts`),
       }))
-
     },
   }
 
@@ -987,12 +987,38 @@ const build = async () => {
 
     if (script === null) process.exit(1)
 
+    // The runtime bundle is compiled ahead of time: the app starts from its
+    // bytecode instead of parsing a megabyte of JS again. The name is keyed
+    // relative to PULSAR_ROOT, which at run time is the extracted root that
+    // holds runtime.mjs, so the compile step is given the same root.
+    const scriptFile = join(assembly, "runtime.mjs")
+    const bytecodeDir = join(assembly, "bytecode")
+
+    writeFileSync(scriptFile, script)
+    mkdirSync(bytecodeDir, { recursive: true })
+
+    const compiled = spawnSync(nervEngine, ["run", scriptFile, "--compile-only", "--out", bytecodeDir], {
+      env: { ...process.env, PULSAR_ROOT: realpathSync(assembly) },
+      stdio: "inherit",
+    })
+
+    if (compiled.status !== 0) {
+      ui.error("nerv could not precompile the runtime")
+      process.exit(1)
+    }
+
+    const bytecode = readdirSync(bytecodeDir).map((file) => ({
+      path: `bytecode/${file}`,
+      data: readFileSync(join(bytecodeDir, file)),
+    }))
+
     await pack([
       { path: "bin/qml-host", data: readFileSync(host) },
       { path: "bin/bridge", data: readFileSync(bridge) },
       // The launcher starts bin/nerv on runtime.mjs.
       { path: process.platform === "win32" ? "bin/nerv.exe" : "bin/nerv", data: readFileSync(nervEngine) },
       { path: "runtime.mjs", data: Buffer.from(script) },
+      ...bytecode,
       ...collectPayload(appDir, manifest, basename(outDir)),
     ])
   }
