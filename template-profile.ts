@@ -108,38 +108,33 @@ const profile = (count: number): void => {
   const rounds = 40
   const warmup = 5
 
-  const plainRoot = createUiRoot(
-    () => [plainTree(0, count, true)],
-    () => {},
-  )
-  const templateAll = createUiRoot(
-    () => [templateTree(0, count, true)],
-    () => {},
-  )
-  const templateTen = createUiRoot(
-    () => [templateTree(0, count, false)],
-    () => {},
-  )
+  const templateRoot = (allChanged: boolean) => {
+    let mark = 0
+    const root = createUiRoot(
+      () => [templateTree(mark, count, allChanged)],
+      () => {},
+    )
 
-  renderUiRoot(plainRoot)
-  renderUiRoot(templateAll)
-  renderUiRoot(templateTen)
+    renderUiRoot(root)
+
+    return (next: number) => {
+      mark = next
+      renderUiRoot(root)
+    }
+  }
 
   const variants = [
-    { label: "plain, all changed", root: plainRoot, all: true, templated: false },
-    { label: "templates, all changed", root: templateAll, all: true, templated: true },
-    { label: "plain, 10 changed", root: plainRoot, all: false, templated: false },
-    { label: "templates, 10 changed", root: templateTen, all: false, templated: true },
+    { label: "plain, all changed", update: (round: number) => plainTree(round, count, true) },
+    { label: "templates, all changed", update: templateRoot(true) },
+    { label: "plain, 10 changed", update: (round: number) => plainTree(round, count, false) },
+    { label: "templates, 10 changed", update: templateRoot(false) },
   ]
 
   const samples = variants.map(() => [] as number[])
 
   for (let round = 1; round <= warmup + rounds; round++) {
     variants.forEach((variant, index) => {
-      const elapsed = time(() => {
-        if (variant.templated) renderUiRoot(variant.root)
-        else plainTree(round, count, variant.all)
-      })
+      const elapsed = time(() => variant.update(round))
 
       if (round > warmup) samples[index]!.push(elapsed)
     })
