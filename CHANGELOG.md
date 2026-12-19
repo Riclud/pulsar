@@ -8,6 +8,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [2.3.0] - 2026-12-19
 
+### Added
+
+- UI templates: the build compiles primitive UI calls into a template runtime and ships the
+  runtime's bytecode, so the app starts from precompiled trees and leaf nodes are built
+  directly.
+- An engine may ship an accelerated UI diff: the SDK render hook and raw patch text let
+  the engine compute the tree diff.
+- `Video` reports `position` and raises `onProgress`; the host seeks; `Zoomable` pans and
+  handles `onTap` and `doubleTapScale`.
+- Local images load through an in-memory decoded image cache in both renderers, tuned by
+  `PULSAR_IMAGE_CACHE_MB`.
+- Linux uses the xdg-desktop-portal file chooser, tuned by `PULSAR_FILE_DIALOG`.
+- Rubber-band selection with the mouse; a click on empty space clears it, and clicks report
+  held modifiers and double clicks.
+- `pulsar key` accepts function keys F1 to F35.
+- `pulsar ui` shows every node's geometry and why a node is off screen.
+- The SDK warns when a component is called twice in one parent without keys.
+
 ### Changed
 
 - Bun is no longer an engine: apps that need Node or Bun APIs run on **nerv** (the default
@@ -27,6 +45,33 @@ All notable changes to this project are documented here. The format follows
   imports the platform types from `pulsar-runtime/platform`.
 - The bridge starts the desktop runtime on `PULSAR_RUNTIME_ENTRY` (the runtime entry of the
   package in the nerv checkout) instead of `core/runtime/main.ts` in this repo.
+
+### Fixed
+
+- A tap over a control above `Zoomable` no longer reaches it.
+- Window commands work in the embedded host; Android hides the system bars in full screen.
+- Images turn upright by their EXIF orientation.
+- A field keeps its editing keys to itself.
+- The newest shortcut wins when two share keys.
+- A child with `fillHeight` fills a sheet; a centred or bottom `Sheet` takes the app's width
+  and height.
+- An expanded `NavigationRail` keeps its own width, and a grid inside a scroll takes the
+  height of its content.
+- A native node inserted by a keyed patch is laid out before its parent.
+- Virtual rows are placed by their order in the tree.
+- Theme colour names work without an app theme.
+- Equal columns and top-aligned cells work in an auto grid.
+- The desktop QuickJS host writes its messages to stderr.
+- SDK keys escape slashes so paths keep their shape.
+- `known-props` is generated from the option types.
+- The CLI bundles nerv's modules as external.
+
+### Performance
+
+- File calls run off the JS thread.
+- The image cache decides hit or miss from memory and revalidates in the background.
+- An image with a height and a filled width loads off the GUI thread.
+- A virtual list stays smooth on fast scrolls.
 
 ## [2.2.1] - 2026-11-17
 
