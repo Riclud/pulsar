@@ -48,6 +48,15 @@ jobs:
       - name: Install JS deps
         run: bun install
 
+      - name: Checkout pinned nerv
+        shell: bash
+        run: |
+          git clone --filter=blob:none https://github.com/Riclud/nerv.git ../nerv
+          git -C ../nerv checkout c1f833f6de314430a75dcab3cc8de47b0e314bc0
+
+      - name: Link the nerv runtime
+        run: bun scripts/link-nerv.ts
+
       - name: Build host, bridge and launcher
         shell: bash
         run: |

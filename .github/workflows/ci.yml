@@ -66,6 +66,15 @@ jobs:
       - name: Install JS deps
         run: bun install
 
+      - name: Checkout pinned nerv
+        shell: bash
+        run: |
+          git clone --filter=blob:none https://github.com/Riclud/nerv.git ../nerv
+          git -C ../nerv checkout c1f833f6de314430a75dcab3cc8de47b0e314bc0
+
+      - name: Link the nerv runtime
+        run: bun scripts/link-nerv.ts
+
       - name: Configure
         shell: bash
         run: cmake -S . -B build ${{ matrix.cmake_arch }} -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
@@ -111,6 +120,13 @@ jobs:
           name: dist-linux-x64
           path: dist/*
           retention-days: 3
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+
+      - name: Build nerv for the smoke tests
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: cargo build --release --locked --manifest-path ../nerv/Cargo.toml -p nerv-cli
 
       - name: Smoke test (Linux x64)
         if: runner.os == 'Linux' && runner.arch == 'X64'
