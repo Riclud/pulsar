@@ -5,7 +5,12 @@ import { existsSync, readFileSync } from "fs"
 import { resolve } from "path"
 
 const root = resolve(import.meta.dir, "..")
-const nervRoot = process.env.PULSAR_NERV_ROOT ? resolve(process.env.PULSAR_NERV_ROOT) : resolve(root, "..", "nerv")
+const bundledRuntime = resolve(root, "packages/pulsar-runtime/package.json")
+const nervRoot = process.env.PULSAR_NERV_ROOT
+  ? resolve(process.env.PULSAR_NERV_ROOT)
+  : existsSync(bundledRuntime)
+    ? root
+    : resolve(root, "..", "nerv")
 
 const versionOf = (path: string): string => {
   const data = JSON.parse(readFileSync(path, "utf8")) as { version?: string }
@@ -20,7 +25,12 @@ const manifests = ["./package.json", "./core/sdk/package.json", "./cli/package.j
 
 const runtimeManifest = resolve(nervRoot, "packages/pulsar-runtime/package.json")
 
-if (existsSync(runtimeManifest)) manifests.push({ name: runtimeManifest, path: runtimeManifest })
+if (!existsSync(runtimeManifest)) {
+  console.error(`nerv runtime package not found at ${runtimeManifest}; set PULSAR_NERV_ROOT to the nerv checkout`)
+  process.exit(1)
+}
+
+manifests.push({ name: runtimeManifest, path: runtimeManifest })
 
 const versions = manifests.map((manifest) => ({ name: manifest.name, version: versionOf(manifest.path) }))
 
