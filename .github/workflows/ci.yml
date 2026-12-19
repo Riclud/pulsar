@@ -70,7 +70,7 @@ jobs:
         shell: bash
         run: |
           git clone --filter=blob:none https://github.com/Riclud/nerv.git ../nerv
-          git -C ../nerv checkout c1f833f6de314430a75dcab3cc8de47b0e314bc0
+          git -C ../nerv checkout bcf6f10b7f1d5489d8078aa8396c2f05b3426a51
 
       - name: Link the nerv runtime
         run: bun scripts/link-nerv.ts
