@@ -96,11 +96,18 @@ jobs:
           mkdir -p "$HOME/.pulsar/android/qt"
           tar -xzf "$RUNNER_TEMP"/android-qt/pulsar-android-qt-*.tar.gz -C "$HOME/.pulsar/android/qt"
 
+      - name: Checkout pinned nerv
+        shell: bash
+        run: |
+          git clone --filter=blob:none https://github.com/Riclud/nerv.git ../nerv
+          git -C ../nerv checkout bcf6f10b7f1d5489d8078aa8396c2f05b3426a51
+
       - name: Build the example APK
         shell: bash
         run: |
           curl -fsSL https://bun.sh/install | bash
           export PATH="$HOME/.bun/bin:$PATH"
+          bun scripts/link-nerv.ts
           export PULSAR_ANDROID_QT="$HOME/.pulsar/android/qt/6.9.3/android_arm64_v8a"
           cd tests/apps/android-app
           bun ../../../cli/index.ts build --target android
