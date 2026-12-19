@@ -1,5 +1,5 @@
 import { spawnSync } from "bun"
-import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from "fs"
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from "fs"
 import { homedir, tmpdir } from "os"
 import { dirname, join } from "path"
 import { pulsarRoot, toolchainCurrent } from "./core.ts"
@@ -185,10 +185,25 @@ export const compileShader = (inputPath: string, outputPath: string): void => {
 const findShaders = (dir: string, ignored: (path: string, isDir: boolean) => boolean, root: string): string[] => {
   const found: string[] = []
 
-  for (const name of readdirSync(dir)) {
+  let names: string[]
+
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return found
+  }
+
+  for (const name of names) {
     const path = join(dir, name)
     const relative = path.slice(root.length + 1)
-    const isDir = statSync(path).isDirectory()
+
+    let isDir: boolean
+
+    try {
+      isDir = lstatSync(path).isDirectory()
+    } catch {
+      continue
+    }
 
     if (ignored(relative, isDir)) continue
     if (isDir) found.push(...findShaders(path, ignored, root))
