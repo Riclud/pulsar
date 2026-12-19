@@ -60,8 +60,10 @@ if (!existsSync(join(runtimePackage, "package.json"))) {
   throw new Error(`missing the pulsar-runtime package at ${runtimePackage}; set PULSAR_NERV_ROOT`)
 }
 
-for (const path of ["package.json", "src"]) {
-  cpSync(join(runtimePackage, path), join(cliStage, "packages", "pulsar-runtime", path), { recursive: true })
+for (const base of ["packages", "node_modules"]) {
+  for (const path of ["package.json", "src"]) {
+    cpSync(join(runtimePackage, path), join(cliStage, base, "pulsar-runtime", path), { recursive: true })
+  }
 }
 
 const cliBinary = join(cliStage, "bin", `pulsar${exe}`)
@@ -183,6 +185,7 @@ for (const path of [...CLI_PATHS, "LICENSE", "THIRD_PARTY_NOTICES.md"]) {
 
 cpSync(join(cliStage, "bin"), join(full, "bin"), { recursive: true })
 cpSync(join(cliStage, "packages"), join(full, "packages"), { recursive: true })
+cpSync(join(cliStage, "node_modules"), join(full, "node_modules"), { recursive: true })
 cpSync(join(out, ".stage-fat"), full, { recursive: true })
 
 // winget needs a zip. Only the Windows bsdtar writes one; Git Bash puts GNU tar first
