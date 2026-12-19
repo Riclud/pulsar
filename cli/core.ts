@@ -50,28 +50,33 @@ export const engineBinary = (): string | null => {
   return process.env.PULSAR_NERV ?? nervBinary() ?? Bun.which("nerv") ?? null
 }
 
+const linkDir = (link: string, target: string): void => {
+  if (existsSync(link) && existsSync(target) && realpathSync(link) === realpathSync(target)) return
+
+  rmSync(link, { recursive: true, force: true })
+  mkdirSync(dirname(link), { recursive: true })
+
+  try {
+    symlinkSync(relative(dirname(link), target) || target, link, "dir")
+  } catch {
+    cpSync(target, link, { recursive: true })
+  }
+}
+
 /**
  * Links the nerv runtime package into this repo's node_modules, so tests and
  * tooling resolve `pulsar-runtime` like an installed package.
  */
 export const linkNervRuntime = (): boolean => {
   const root = pulsarRoot()
-  const nodeModules = join(root, "node_modules")
-  const link = join(nodeModules, "pulsar-runtime")
-  const pkg = join(nervRoot(), "packages", "pulsar-runtime")
+  const source = nervRoot()
+  const pkg = join(source, "packages", "pulsar-runtime")
 
   if (!existsSync(join(pkg, "package.json"))) return false
 
-  if (existsSync(link) && realpathSync(link) === realpathSync(pkg)) return true
+  linkDir(join(root, "node_modules", "pulsar-runtime"), pkg)
 
-  rmSync(link, { recursive: true, force: true })
-  mkdirSync(nodeModules, { recursive: true })
-
-  try {
-    symlinkSync(relative(nodeModules, pkg) || pkg, link, "dir")
-  } catch {
-    cpSync(pkg, link, { recursive: true })
-  }
+  if (source !== root) linkDir(join(source, "node_modules", "pulsar"), join(root, "core", "sdk"))
 
   return true
 }
