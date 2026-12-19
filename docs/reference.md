@@ -162,10 +162,10 @@ A desktop app runs on **QuickJS** unless its code needs an engine's Node or Bun
 APIs; then it runs on **nerv**. Pulsar decides when you build, and `pulsar dev`,
 `pulsar run` and `pulsar build` always use the same engine:
 
-| The app                                                   | Engine  | nerv in the app |
-| --------------------------------------------------------- | ------- | --------------- |
-| Uses Pulsar APIs and npm packages in plain JavaScript     | QuickJS | no              |
-| Imports Node or Bun APIs: `fs`, `child_process`, `bun:sqlite`, the `Bun` global | nerv | yes, bundled |
+| The app                                                                         | Engine  | nerv in the app |
+| ------------------------------------------------------------------------------- | ------- | --------------- |
+| Uses Pulsar APIs and npm packages in plain JavaScript                           | QuickJS | no              |
+| Imports Node or Bun APIs: `fs`, `child_process`, `bun:sqlite`, the `Bun` global | nerv    | yes, bundled    |
 
 `pulsar check` shows the choice before you build, and why:
 
@@ -441,8 +441,8 @@ One file drives the app config and packaging.
 | `protocols`        | Custom URL schemes (deep links) the app handles.                                                                                                               |
 | `fileAssociations` | File types the app opens: `ext` (without the dot), `mime`, `name`.                                                                                             |
 | `singleInstance`   | Forward a second launch to the running instance and exit (default `false`).                                                                                    |
-| `runtime`          | Engine per target, such as `{ "desktop": "nerv" }`. See [Engines](#engines).                                        |
-| `video`            | Bundle the in-app video player in desktop builds. Defaults to whether the app uses `media`.                        |
+| `runtime`          | Engine per target, such as `{ "desktop": "nerv" }`. See [Engines](#engines).                                                                                   |
+| `video`            | Bundle the in-app video player in desktop builds. Defaults to whether the app uses `media`.                                                                    |
 | `ignore`           | Extra paths left out of builds, in `.gitignore` syntax.                                                                                                        |
 
 Builds always skip `.git`, `node_modules`, `dist`, `build`, `.cache`,
@@ -1267,12 +1267,12 @@ app.run()
 changes, and the host updates the existing QML objects in place, so focus,
 scroll and input state survive a re-render.
 
-| Group                  | Components                                                                                                                                                                                |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout                 | `Column`, `Row`, `Box`, `Scroll`, `Spacer`, `Divider`, `Container`, `Grid`, `VirtualList`, `Zoomable`                                                                                     |
-| Content                | `Text` (Markdown too), `Image`, `Icon`, `Avatar`, `Badge`, `Chip`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`                                                                        |
-| Actions                | `Button`, `IconButton`, `Fab`                                                                                                                                                             |
-| Input                  | `Input`, `TextArea`, `SearchField`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `RangeSlider`, `Select`, `Segmented`                                                      |
+| Group                  | Components                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layout                 | `Column`, `Row`, `Box`, `Scroll`, `Spacer`, `Divider`, `Container`, `Grid`, `VirtualList`, `Zoomable`                                                         |
+| Content                | `Text` (Markdown too), `Image`, `Icon`, `Avatar`, `Badge`, `Chip`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`                                            |
+| Actions                | `Button`, `IconButton`, `Fab`                                                                                                                                 |
+| Input                  | `Input`, `TextArea`, `SearchField`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `RangeSlider`, `Select`, `Segmented`                                        |
 | Navigation & structure | `For`, `Card`, `Header`, `Toolbar`, `NavigationRail`, `NavBar`, `Tabs`, `Pager`, `Modal` (`Sheet`, `BottomSheet`), `Popover`, `Snackbar`, `Menu`, `Accordion` |
 
 - Values are read while rendering, and functions in `on*` props are event handlers.
@@ -1371,11 +1371,11 @@ padding })` caps and centers content on large windows.
   node is removed or its `source` changes, the host stops every `MediaPlayer` and
   `Video` inside the item and clears its `source` before the item is deleted.
 - `onLayout({ width, height })` reports measured size, `onScroll({ offset,
-  contentHeight, height })` works on `Page`, `Scroll` and `For`, and every node
+contentHeight, height })` works on `Page`, `Scroll` and `For`, and every node
   accepts `onFocus`/`onBlur`.
 - `createScrollController()` moves a scroll from code. Pass it as `controller` to
   `Scroll`, `Page` or a top-level `List`, then call `controller.scrollTo(position,
-  { animated })` (pixels from the top), `controller.scrollToStart()` or
+{ animated })` (pixels from the top), `controller.scrollToStart()` or
   `controller.scrollToEnd({ animated })`. It works for the renderer's own scrolls and
   for scrolls QML draws (for example one with `onScroll`), and stops a fling that is in
   progress. `scrollToEnd` waits for rows added in the same update. One controller
@@ -1411,7 +1411,7 @@ padding })` caps and centers content on large windows.
   holds it and `paused: false` plays it, and a video that ended plays again when `paused`
   goes false. `position` (milliseconds) seeks: the player jumps there each time the value
   changes, and a value set before the file is read waits for it. `onProgress({ position,
-  duration })` reports the playhead a few times a second while it plays, right after a
+duration })` reports the playhead a few times a second while it plays, right after a
   seek and once the length is known (`duration` is 0 until then), so a seek bar needs no
   timer of its own and does not have to echo `position` back. `fillMode` is `contain` (the default), `cover` or `stretch`. Give it a
   `width` and `height`, or `fillWidth` with a height. The player stops and is released

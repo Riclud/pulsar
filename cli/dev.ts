@@ -298,15 +298,18 @@ export const devAndroid = async (options: DevAndroidOptions): Promise<void> => {
     return new Promise((resolve, reject) => {
       const request = ++commandID
       const command = { kind: "cmd", request, ts: Date.now(), ...body }
-      const timer = setTimeout(() => {
-        replies.delete(request)
+      const timer = setTimeout(
+        () => {
+          replies.delete(request)
 
-        const index = commands.indexOf(command)
+          const index = commands.indexOf(command)
 
-        if (index >= 0) commands.splice(index, 1)
+          if (index >= 0) commands.splice(index, 1)
 
-        reject(new Error("device did not reply"))
-      }, body.cmd === "perf" ? PERF_REPLY_MS : COMMAND_REPLY_MS)
+          reject(new Error("device did not reply"))
+        },
+        body.cmd === "perf" ? PERF_REPLY_MS : COMMAND_REPLY_MS,
+      )
 
       replies.set(request, { resolve, timer })
       commands.push(command)

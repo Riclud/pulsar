@@ -163,10 +163,10 @@ pulsar <command>
 Pulsar решает это при сборке, а `pulsar dev`, `pulsar run` и `pulsar build` всегда
 используют один и тот же движок:
 
-| Приложение                                                  | Движок  | Bun в приложении |
-| ----------------------------------------------------------- | ------- | ---------------- |
-| Использует API Pulsar и npm-пакеты на чистом JavaScript     | QuickJS | нет              |
-| Импортирует API Node или Bun: `fs`, `child_process`, `bun:sqlite`, глобальный `Bun` | Bun | да, около 40 МБ в сжатом виде |
+| Приложение                                                                          | Движок  | Bun в приложении              |
+| ----------------------------------------------------------------------------------- | ------- | ----------------------------- |
+| Использует API Pulsar и npm-пакеты на чистом JavaScript                             | QuickJS | нет                           |
+| Импортирует API Node или Bun: `fs`, `child_process`, `bun:sqlite`, глобальный `Bun` | Bun     | да, около 40 МБ в сжатом виде |
 
 `pulsar check` показывает выбор до сборки и объясняет его:
 
@@ -443,8 +443,8 @@ JS-окна сохраняют свой view, QML-окна перезагруж�
 | `protocols`        | Свои URL-схемы (deep links), которые обрабатывает приложение.                                                                                                 |
 | `fileAssociations` | Типы файлов, которые открывает приложение: `ext` (без точки), `mime`, `name`.                                                                                 |
 | `singleInstance`   | Передавать второй запуск работающему экземпляру и выходить (по умолчанию `false`).                                                                            |
-| `runtime`          | Движок для цели, например `{ "desktop": "bun" }`. См. [Движки](#dvizhki).                     |
-| `video`            | Класть ли встроенный видеоплеер в сборку для ПК. По умолчанию — если приложение использует `media`. |
+| `runtime`          | Движок для цели, например `{ "desktop": "bun" }`. См. [Движки](#dvizhki).                                                                                     |
+| `video`            | Класть ли встроенный видеоплеер в сборку для ПК. По умолчанию — если приложение использует `media`.                                                           |
 | `ignore`           | Дополнительные пути, не попадающие в сборку, в синтаксисе `.gitignore`.                                                                                       |
 
 ### Прозрачное окно и Hyprland
@@ -1274,12 +1274,12 @@ app.run()
 прочитанного ею значения, а хост обновляет существующие QML-объекты на месте, поэтому фокус,
 скролл и ввод переживают перерисовку.
 
-| Группа                | Компоненты                                                                                                                                                                                |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Раскладка             | `Column`, `Row`, `Box`, `Scroll`, `Spacer`, `Divider`, `Container`, `Grid`, `VirtualList`, `Zoomable`                                                                                     |
-| Контент               | `Text` (включая Markdown), `Image`, `Icon`, `Avatar`, `Badge`, `Chip`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`                                                                    |
-| Действия              | `Button`, `IconButton`, `Fab`                                                                                                                                                             |
-| Ввод                  | `Input`, `TextArea`, `SearchField`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `RangeSlider`, `Select`, `Segmented`                                                      |
+| Группа                | Компоненты                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Раскладка             | `Column`, `Row`, `Box`, `Scroll`, `Spacer`, `Divider`, `Container`, `Grid`, `VirtualList`, `Zoomable`                                                         |
+| Контент               | `Text` (включая Markdown), `Image`, `Icon`, `Avatar`, `Badge`, `Chip`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`                                        |
+| Действия              | `Button`, `IconButton`, `Fab`                                                                                                                                 |
+| Ввод                  | `Input`, `TextArea`, `SearchField`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `RangeSlider`, `Select`, `Segmented`                                        |
 | Навигация и структура | `For`, `Card`, `Header`, `Toolbar`, `NavigationRail`, `NavBar`, `Tabs`, `Pager`, `Modal` (`Sheet`, `BottomSheet`), `Popover`, `Snackbar`, `Menu`, `Accordion` |
 
 - Значения читаются при рендере, а функции в свойствах `on*` — обработчики событий.
@@ -1382,7 +1382,7 @@ intensity: 1.2 } })` или `Text({ neon: true })`. Компонент обор�
   `Video` внутри элемента и очищает их `source` до удаления элемента.
 - `createScrollController()` двигает прокрутку из кода. Передайте его как `controller` в
   `Scroll`, `Page` или `List` верхнего уровня и вызывайте `controller.scrollTo(position,
-  { animated })` (пиксели от верха), `controller.scrollToStart()` или
+{ animated })` (пиксели от верха), `controller.scrollToStart()` или
   `controller.scrollToEnd({ animated })`. Работает и для прокруток самого рендерера, и для
   тех, что рисует QML (например, с `onScroll`), и останавливает текущий fling.
   `scrollToEnd` дожидается строк, добавленных в том же обновлении. Один контроллер

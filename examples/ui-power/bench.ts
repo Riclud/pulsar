@@ -56,7 +56,7 @@ for (let round = 1; round <= ROUNDS; round++) {
 
   diffMs += performance.now() - at
 
-  sdkBytes += "raw" in (diff ?? {}) ? ((diff as { raw: string }).raw.length) : JSON.stringify(diff ?? []).length
+  sdkBytes += "raw" in (diff ?? {}) ? (diff as { raw: string }).raw.length : JSON.stringify(diff ?? []).length
 
   if (engine) {
     at = performance.now()

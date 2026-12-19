@@ -188,9 +188,7 @@ app builds the tree with the `ui` helpers and renders it:
 ```ts
 app
   .window("main")
-  .render(() =>
-    Column({ gap: 8 }, Text({ text: "Hello" }), Button({ onClick: () => app.store.set("n", n + 1) }, "+1")),
-  )
+  .render(() => Column({ gap: 8 }, Text({ text: "Hello" }), Button({ onClick: () => app.store.set("n", n + 1) }, "+1")))
 ```
 
 Every change to `Store` rebuilds the tree in the runtime, but only changed

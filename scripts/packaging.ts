@@ -66,7 +66,10 @@ for (const manager of readdirSync(join(root, "packaging"))) {
 }
 
 // AUR also needs .SRCINFO, which makepkg writes on Arch.
-const srcinfo = spawnSync("makepkg", ["--printsrcinfo"], { cwd: join(root, "dist", "packaging", "aur"), encoding: "utf8" })
+const srcinfo = spawnSync("makepkg", ["--printsrcinfo"], {
+  cwd: join(root, "dist", "packaging", "aur"),
+  encoding: "utf8",
+})
 
 if (srcinfo.status === 0) writeFileSync(join(root, "dist", "packaging", "aur", ".SRCINFO"), srcinfo.stdout)
 else console.warn("makepkg not found: run `makepkg --printsrcinfo > .SRCINFO` in dist/packaging/aur on Arch")

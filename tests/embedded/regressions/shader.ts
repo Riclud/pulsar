@@ -21,7 +21,14 @@ app.window("main").render(() => {
         { key: "glassy", width: 200, height: 100 },
         Aurora({ key: "bg", fill: true }),
         Column(
-          { key: "pane", width: 80, height: 40, radius: 12, glass: { blur: 24, tint: "#22ffffff" }, onLayout: ({ width }) => console.log(`SIZE pane ${Math.round(width)}`) },
+          {
+            key: "pane",
+            width: 80,
+            height: 40,
+            radius: 12,
+            glass: { blur: 24, tint: "#22ffffff" },
+            onLayout: ({ width }) => console.log(`SIZE pane ${Math.round(width)}`),
+          },
           Box({ key: "spun", width: 20, height: 20, rotation: 45, spinSpeed: 10, blur: 4 }),
         ),
       ),

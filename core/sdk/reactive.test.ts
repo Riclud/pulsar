@@ -286,12 +286,14 @@ describe("KeepAlive", () => {
 
     const present = signal(true)
 
-    app.window("main").render(() =>
-      Column(
-        { key: "root" },
-        present.get() ? KeepAlive({ key: "screen", active: active.get() }, () => Screen({})) : null,
-      ),
-    )
+    app
+      .window("main")
+      .render(() =>
+        Column(
+          { key: "root" },
+          present.get() ? KeepAlive({ key: "screen", active: active.get() }, () => Screen({})) : null,
+        ),
+      )
 
     return { active, value, counts, present, trees, patches }
   }
@@ -365,7 +367,10 @@ describe("KeepAlive", () => {
     })
 
     app.window("main").render(() =>
-      Column({ key: "root" }, KeepAlive({ key: "screen", active: false, preload: true }, () => Screen({}))),
+      Column(
+        { key: "root" },
+        KeepAlive({ key: "screen", active: false, preload: true }, () => Screen({})),
+      ),
     )
 
     await tick()

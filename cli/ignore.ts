@@ -47,7 +47,7 @@ const globToken = (glob: string, at: number): { regex: string; length: number } 
 const globToRegex = (glob: string): string => {
   let out = ""
 
-  for (let at = 0; at < glob.length; ) {
+  for (let at = 0; at < glob.length;) {
     const token = globToken(glob, at)
 
     out += token.regex

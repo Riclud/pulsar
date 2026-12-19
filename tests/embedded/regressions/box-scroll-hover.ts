@@ -12,7 +12,14 @@ app.window("main").render(() => {
       keyOf: (row) => row,
       render: (row) =>
         Box(
-          { height: 40, fillWidth: true, tooltip: "", color: "#222222", hover: { color: "#333333" }, transition: { duration: 40 } },
+          {
+            height: 40,
+            fillWidth: true,
+            tooltip: "",
+            color: "#222222",
+            hover: { color: "#333333" },
+            transition: { duration: 40 },
+          },
           Text({ text: row }),
         ),
     }),

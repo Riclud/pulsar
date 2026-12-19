@@ -101,7 +101,7 @@ A value is simply read while rendering. A function in an `on*` prop is an event 
 | --------------------------- | -------------------------------------------------- |
 | A page                      | `Column({ fill: true, padding })` under a `Scroll` |
 | A section inside a page     | `Card` or `Box`                                    |
-| A title bar with actions    | `Header` or `Toolbar`             |
+| A title bar with actions    | `Header` or `Toolbar`                              |
 | Rows and columns of content | `Row`, `Column`, `Spacer`                          |
 | A small fixed list          | `For`                                              |
 | A long or dynamic list      | `VirtualList`                                      |
@@ -111,7 +111,7 @@ A value is simply read while rendering. A function in an `on*` prop is an event 
 | A boolean choice            | `Checkbox` or `Switch`                             |
 | One of several options      | `RadioGroup`, `Select`, `Segmented`                |
 | A number range              | `Slider`, `RangeSlider`                            |
-| A dialog                    | `Sheet`, with `placement: "bottom"` on phones        |
+| A dialog                    | `Sheet`, with `placement: "bottom"` on phones      |
 | A menu or floating panel    | `Menu`, `Popover`                                  |
 | Primary navigation          | `NavBar` (phone), `NavigationRail` (desktop)       |
 | Tabs inside a screen        | `Tabs`, `Segmented`, `Pager`                       |

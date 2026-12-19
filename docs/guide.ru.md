@@ -104,7 +104,7 @@ app.run()
 | ------------------------------- | ------------------------------------------------- |
 | Страница                        | `Column({ fill: true, padding })` внутри `Scroll` |
 | Секция внутри страницы          | `Card` или `Box`                                  |
-| Панель заголовка с действиями   | `Header` или `Toolbar`       |
+| Панель заголовка с действиями   | `Header` или `Toolbar`                            |
 | Строки и колонки контента       | `Row`, `Column`, `Spacer`                         |
 | Небольшой фиксированный список  | `For`                                             |
 | Длинный или динамический список | `VirtualList`                                     |
@@ -114,7 +114,7 @@ app.run()
 | Булев выбор                     | `Checkbox` или `Switch`                           |
 | Один из нескольких вариантов    | `RadioGroup`, `Select`, `Segmented`               |
 | Диапазон чисел                  | `Slider`, `RangeSlider`                           |
-| Диалог                          | `Sheet`, на телефонах с `placement: "bottom"`    |
+| Диалог                          | `Sheet`, на телефонах с `placement: "bottom"`     |
 | Меню или плавающая панель       | `Menu`, `Popover`                                 |
 | Основная навигация              | `NavBar` (телефон), `NavigationRail` (desktop)    |
 | Вкладки внутри экрана           | `Tabs`, `Segmented`, `Pager`                      |

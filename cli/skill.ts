@@ -21,7 +21,9 @@ const FILES: Readonly<Record<string, string>> = {
  * compatibility, by opencode and other agents that support Agent Skills.
  */
 export const installSkill = (options: { global: boolean; dir?: string }): string => {
-  const base = options.dir ? resolve(options.dir) : join(options.global ? homedir() : process.cwd(), ".claude", "skills")
+  const base = options.dir
+    ? resolve(options.dir)
+    : join(options.global ? homedir() : process.cwd(), ".claude", "skills")
   const target = join(base, "pulsar")
 
   mkdirSync(target, { recursive: true })

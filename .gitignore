@@ -59,3 +59,8 @@ aqtinstall.log
 
 # Claude Code agent worktrees.
 .claude/worktrees/
+
+# agent tooling (local)
+.claude/
+.entire/
+.opencode/

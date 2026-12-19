@@ -16,7 +16,7 @@ app.window("main").render(() => {
             return Box({
               key: `row${index}`,
               height: 30,
-            fillWidth: true,
+              fillWidth: true,
               color: "#234",
               onEnterViewport: () => console.log(`ENTER ${index}`),
               onLeaveViewport: () => console.log(`LEAVE ${index}`),

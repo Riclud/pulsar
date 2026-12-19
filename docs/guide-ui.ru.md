@@ -79,17 +79,17 @@ Input({
 Их принимает любой узел, в дополнение к таблице выше и свойствам `Row`, `Column`,
 `Box` и `Card`:
 
-| Свойство                                   | Значение                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------- |
-| `paddingX`, `paddingY`                     | Отступы по горизонтали и вертикали у контейнеров, `Box` и `Card`.   |
-| `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft` | Одна сторона; важнее `paddingX`, `paddingY` и `padding`. |
-| `justify`                                  | `Row`/`Column`: `start`, `center`, `end`, `between`, `around`, `evenly`. |
-| `alignItems`                               | `Row`/`Column`: `start`, `center`, `end`, `stretch` по поперечной оси. |
-| `flex`                                     | Доля свободного места в родительском `Row` или `Column`.            |
-| `minWidth`, `minHeight`, `maxHeight`       | Ограничения размера внутри контейнера.                              |
-| `clip`                                     | Обрезать содержимое за границами узла.                              |
-| `zIndex`                                   | Порядок наложения среди соседей.                                    |
-| `absolute`                                 | Смещения `{ top, right, bottom, left }`. Только внутри `Stack`.     |
+| Свойство                                                     | Значение                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `paddingX`, `paddingY`                                       | Отступы по горизонтали и вертикали у контейнеров, `Box` и `Card`.        |
+| `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft` | Одна сторона; важнее `paddingX`, `paddingY` и `padding`.                 |
+| `justify`                                                    | `Row`/`Column`: `start`, `center`, `end`, `between`, `around`, `evenly`. |
+| `alignItems`                                                 | `Row`/`Column`: `start`, `center`, `end`, `stretch` по поперечной оси.   |
+| `flex`                                                       | Доля свободного места в родительском `Row` или `Column`.                 |
+| `minWidth`, `minHeight`, `maxHeight`                         | Ограничения размера внутри контейнера.                                   |
+| `clip`                                                       | Обрезать содержимое за границами узла.                                   |
+| `zIndex`                                                     | Порядок наложения среди соседей.                                         |
+| `absolute`                                                   | Смещения `{ top, right, bottom, left }`. Только внутри `Stack`.          |
 
 `Row`, `Column`, `Wrap` и `Stack` принимают также свойства оформления `Box`:
 `color`, `hoverColor`, `radius`, `borderWidth`, `borderColor`, `gradient`,
@@ -111,16 +111,16 @@ Row(
 Движение выполняется в рендерере, поэтому остаётся плавным, даже когда JavaScript
 занят.
 
-| Свойство     | Значение                                                                        |
-| ------------ | ------------------------------------------------------------------------------- |
-| `hover`      | `{ color, borderColor, opacity, scale }`, пока указатель над узлом.             |
-| `pressed`    | То же, пока узел удерживают.                                                    |
-| `disabled`   | То же, пока `enabled` равен false.                                              |
-| `enabled`    | `false` отключает ввод у узла и всего, что внутри него.                         |
-| `enter`      | `{ opacity, x, y, scale }`, откуда анимировать при появлении.                   |
-| `exit`       | То же, куда анимировать перед удалением или скрытием.                           |
-| `transition` | `{ duration, curve }`; `curve` — это `spring`, `ease` или `linear`.             |
-| `drag`       | `{ axis, threshold, onRelease }`; следует за пальцем и пружинит обратно.        |
+| Свойство     | Значение                                                                 |
+| ------------ | ------------------------------------------------------------------------ |
+| `hover`      | `{ color, borderColor, opacity, scale }`, пока указатель над узлом.      |
+| `pressed`    | То же, пока узел удерживают.                                             |
+| `disabled`   | То же, пока `enabled` равен false.                                       |
+| `enabled`    | `false` отключает ввод у узла и всего, что внутри него.                  |
+| `enter`      | `{ opacity, x, y, scale }`, откуда анимировать при появлении.            |
+| `exit`       | То же, куда анимировать перед удалением или скрытием.                    |
+| `transition` | `{ duration, curve }`; `curve` — это `spring`, `ease` или `linear`.      |
+| `drag`       | `{ axis, threshold, onRelease }`; следует за пальцем и пружинит обратно. |
 
 ```ts
 Card(
@@ -881,11 +881,7 @@ Card(
 ### Поиск с состояниями загрузки, пустоты и ошибки
 
 ```ts
-Column(
-  { fill: true, gap: 12, padding: 16 },
-  SearchField({ placeholder: "Search", onInput: runSearch }),
-  searchBody(),
-)
+Column({ fill: true, gap: 12, padding: 16 }, SearchField({ placeholder: "Search", onInput: runSearch }), searchBody())
 ```
 
 ```ts
@@ -934,38 +930,38 @@ Sheet(
 
 ## Шпаргалка
 
-| Компонент        | Ключевые пропы                                         | Основные события                   |
-| ---------------- | ------------------------------------------------------ | ---------------------------------- |
-| `Column`/`Row`   | `gap`, `padding`, `fill`, `fillWidth`, `align`         | —                                  |
-| `Card`/`Box`     | `padding`, `radius`, `elevation`, `gradient`, `border` | `onLongPress`                      |
-| `KeepAlive`      | `active`; содержимое — функция                         | —            |
-| `Scroll`         | `fill`, `gap`, `padding`, `overscroll`, `flick`        | —                                  |
-| `Shader`         | `source`, `uniforms`, `animated`                       | —               |
-| `Wave`/`Lightning`/`Aurora` | `color`, `speed` и другие                   | —               |
-| `Orbit`          | `radiusX`, `radiusY`, `speed`, `spin`, `depth`         | —               |
-| `Arrange`        | `arrange`, `params`, `animated`, `transition`          | —               |
-| `Canvas`         | `draw`, `params`, `animated`, `fps`                    | —               |
-| `Text`           | `size`, `weight`, `color`, `markdown`, `elide`         | —                                  |
-| `Button`         | `variant`, `size`, `icon`, `badge`, `enabled`          | `onClick`, `onLongPress`           |
-| `IconButton`     | `icon`, `size`, `color`, `badge`                       | `onClick`                          |
-| `Input`          | `value`, `placeholder`, `password`, `keyboardType`     | `onInput`, `onSubmitted`           |
-| `SearchField`    | `debounce`, `value`, `placeholder`                     | `onInput`, `onSubmit`, `onClear`   |
-| `Checkbox`       | `checked`, `label`                                     | `onToggle`                         |
-| `Switch`         | `checked`, `label`                                     | `onToggle`                         |
-| `RadioGroup`     | `options`, `value`, `direction`                        | `onChange`                         |
-| `Slider`         | `min`, `max`, `value`                                  | `onChange`                         |
-| `RangeSlider`    | `min`, `max`, `from`, `to`, `step`                     | `onChange(from, to)`               |
-| `Select`         | `options`, `value`                                     | `onChange`                         |
-| `Segmented`      | `items`, `value`                                       | `onChange`                         |
-| `Tabs`           | `items`, `index`                                       | `onChange`                         |
-| `Pager`          | `index`, `interactive`                                 | `onPageChange`                     |
-| `NavBar`         | `items`, `value`, `activeColor`, `showLabels`          | `onChange`                         |
-| `NavigationRail` | `items`, `index`, `expanded`, `padding`                | `onChange`                         |
-| `Sheet`          | `open`, `title`, `dismissible`, `duration`             | `onClose`                          |
-| `Menu`           | `open`, `items`                                        | `onSelect(id)`, `onClose`          |
-| `Snackbar`       | `open`, `text`, `actionLabel`, `duration`              | `onAction`, `onClose`              |
-| `For`            | `each`, `keyOf`, `render`, `spacing`                   | —                                  |
-| `VirtualList`    | `items`, `selectable`, `refreshable`, `swipeActions`   | `onPress`, `onSelect`, `onRefresh` |
+| Компонент                   | Ключевые пропы                                         | Основные события                   |
+| --------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| `Column`/`Row`              | `gap`, `padding`, `fill`, `fillWidth`, `align`         | —                                  |
+| `Card`/`Box`                | `padding`, `radius`, `elevation`, `gradient`, `border` | `onLongPress`                      |
+| `KeepAlive`                 | `active`; содержимое — функция                         | —                                  |
+| `Scroll`                    | `fill`, `gap`, `padding`, `overscroll`, `flick`        | —                                  |
+| `Shader`                    | `source`, `uniforms`, `animated`                       | —                                  |
+| `Wave`/`Lightning`/`Aurora` | `color`, `speed` и другие                              | —                                  |
+| `Orbit`                     | `radiusX`, `radiusY`, `speed`, `spin`, `depth`         | —                                  |
+| `Arrange`                   | `arrange`, `params`, `animated`, `transition`          | —                                  |
+| `Canvas`                    | `draw`, `params`, `animated`, `fps`                    | —                                  |
+| `Text`                      | `size`, `weight`, `color`, `markdown`, `elide`         | —                                  |
+| `Button`                    | `variant`, `size`, `icon`, `badge`, `enabled`          | `onClick`, `onLongPress`           |
+| `IconButton`                | `icon`, `size`, `color`, `badge`                       | `onClick`                          |
+| `Input`                     | `value`, `placeholder`, `password`, `keyboardType`     | `onInput`, `onSubmitted`           |
+| `SearchField`               | `debounce`, `value`, `placeholder`                     | `onInput`, `onSubmit`, `onClear`   |
+| `Checkbox`                  | `checked`, `label`                                     | `onToggle`                         |
+| `Switch`                    | `checked`, `label`                                     | `onToggle`                         |
+| `RadioGroup`                | `options`, `value`, `direction`                        | `onChange`                         |
+| `Slider`                    | `min`, `max`, `value`                                  | `onChange`                         |
+| `RangeSlider`               | `min`, `max`, `from`, `to`, `step`                     | `onChange(from, to)`               |
+| `Select`                    | `options`, `value`                                     | `onChange`                         |
+| `Segmented`                 | `items`, `value`                                       | `onChange`                         |
+| `Tabs`                      | `items`, `index`                                       | `onChange`                         |
+| `Pager`                     | `index`, `interactive`                                 | `onPageChange`                     |
+| `NavBar`                    | `items`, `value`, `activeColor`, `showLabels`          | `onChange`                         |
+| `NavigationRail`            | `items`, `index`, `expanded`, `padding`                | `onChange`                         |
+| `Sheet`                     | `open`, `title`, `dismissible`, `duration`             | `onClose`                          |
+| `Menu`                      | `open`, `items`                                        | `onSelect(id)`, `onClose`          |
+| `Snackbar`                  | `open`, `text`, `actionLabel`, `duration`              | `onAction`, `onClose`              |
+| `For`                       | `each`, `keyOf`, `render`, `spacing`                   | —                                  |
+| `VirtualList`               | `items`, `selectable`, `refreshable`, `swipeActions`   | `onPress`, `onSelect`, `onRefresh` |
 
 ## Доступность
 

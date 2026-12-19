@@ -47,7 +47,13 @@ export const Composer = component<{ onSubmit: (text: string) => void }>((props) 
   return () => {
     return Row(
       { gap: 8, fillWidth: true },
-      Input({ value: text.get(), placeholder: "New note", expand: true, onInput: (value) => text.set(value), onSubmitted: submit }),
+      Input({
+        value: text.get(),
+        placeholder: "New note",
+        expand: true,
+        onInput: (value) => text.set(value),
+        onSubmitted: submit,
+      }),
       Button({ onClick: submit }, "Add"),
     )
   }
@@ -137,7 +143,11 @@ app.window("main").render(() => {
     router.view({
       list: () => Button({ onClick: () => router.push("detail", { id: "42" }) }, "Open"),
       detail: (params) => {
-        return Column({ gap: 8 }, Text({ text: `Item ${String(params.id)}` }), Button({ onClick: () => router.pop() }, "Back"))
+        return Column(
+          { gap: 8 },
+          Text({ text: `Item ${String(params.id)}` }),
+          Button({ onClick: () => router.pop() }, "Back"),
+        )
       },
     }),
   )
@@ -169,7 +179,12 @@ export const SignUp = component(() => {
   return () => {
     return Column(
       { gap: 8, fillWidth: true },
-      Input({ value: address.get(), placeholder: "Email", keyboardType: "email", onInput: (value) => address.set(value) }),
+      Input({
+        value: address.get(),
+        placeholder: "Email",
+        keyboardType: "email",
+        onInput: (value) => address.set(value),
+      }),
       error.get() ? Text({ text: error.get() ?? "", color: "red", size: 12 }) : null,
       Button({ onClick: submit }, "Sign up"),
     )
@@ -213,7 +228,7 @@ Send JSON with `method: "POST"`, `headers: { "content-type": "application/json" 
 ```ts
 import { Segmented, setLocale, setMessages, signal, storage, t, theme } from "pulsar"
 
-const EN: Record<string, string> = { "Задачи": "Tasks" }
+const EN: Record<string, string> = { Задачи: "Tasks" }
 export const language = signal<"ru" | "en">("ru")
 
 // Russian text is the key; English comes from the table, so a missing entry still reads.
@@ -449,10 +464,7 @@ them when it goes away.
 import { component, onCleanup, shortcuts, Text } from "pulsar"
 
 export const Editor = component<{ save: () => void; close: () => void }>((props) => {
-  const removers = [
-    shortcuts.register("Ctrl+S", () => props.save()),
-    shortcuts.register("Escape", () => props.close()),
-  ]
+  const removers = [shortcuts.register("Ctrl+S", () => props.save()), shortcuts.register("Escape", () => props.close())]
 
   onCleanup(() => removers.forEach((remove) => remove()))
 

@@ -50,15 +50,18 @@ export const startDesktopControl = (appDir: string, name: string): ControlServer
     return new Promise((resolve) => {
       const request = ++commandID
       const command = { kind: "cmd", request, ts: Date.now(), ...body }
-      const timer = setTimeout(() => {
-        replies.delete(request)
+      const timer = setTimeout(
+        () => {
+          replies.delete(request)
 
-        const index = commands.indexOf(command)
+          const index = commands.indexOf(command)
 
-        if (index >= 0) commands.splice(index, 1)
+          if (index >= 0) commands.splice(index, 1)
 
-        resolve({ ok: false, error: "the app did not reply" })
-      }, body.cmd === "perf" ? PERF_REPLY_TIMEOUT_MS : REPLY_TIMEOUT_MS)
+          resolve({ ok: false, error: "the app did not reply" })
+        },
+        body.cmd === "perf" ? PERF_REPLY_TIMEOUT_MS : REPLY_TIMEOUT_MS,
+      )
 
       replies.set(request, { resolve, timer })
       commands.push(command)

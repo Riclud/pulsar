@@ -7,11 +7,11 @@ export const required = (message = "Required"): ValidationRule => {
 }
 
 export const minLength = (length: number, message?: string): ValidationRule => {
-  return (value) => (value.length >= length ? null : message ?? `At least ${length} characters`)
+  return (value) => (value.length >= length ? null : (message ?? `At least ${length} characters`))
 }
 
 export const maxLength = (length: number, message?: string): ValidationRule => {
-  return (value) => (value.length <= length ? null : message ?? `At most ${length} characters`)
+  return (value) => (value.length <= length ? null : (message ?? `At most ${length} characters`))
 }
 
 export const pattern = (expression: RegExp, message = "Invalid value"): ValidationRule => {
@@ -29,11 +29,11 @@ export const number = (message = "Must be a number"): ValidationRule => {
 }
 
 export const min = (limit: number, message?: string): ValidationRule => {
-  return (value) => (Number(value) >= limit ? null : message ?? `Must be at least ${limit}`)
+  return (value) => (Number(value) >= limit ? null : (message ?? `Must be at least ${limit}`))
 }
 
 export const max = (limit: number, message?: string): ValidationRule => {
-  return (value) => (Number(value) <= limit ? null : message ?? `Must be at most ${limit}`)
+  return (value) => (Number(value) <= limit ? null : (message ?? `Must be at most ${limit}`))
 }
 
 export const validate = (value: string, rules: ValidationRule[]): ValidationResult => {

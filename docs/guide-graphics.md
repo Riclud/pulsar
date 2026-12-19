@@ -72,7 +72,14 @@ new App().window("main").render(() => (
   <Stack fillWidth fillHeight>
     <Aurora fill color="#2b1055" accent="#0f766e" speed={0.2} />
     <Row fill justify="center" alignItems="center">
-      <Column padding={24} radius={20} gap={4} glass={{ blur: 40, tint: "#33ffffff" }} borderWidth={1} borderColor="#40ffffff">
+      <Column
+        padding={24}
+        radius={20}
+        gap={4}
+        glass={{ blur: 40, tint: "#33ffffff" }}
+        borderWidth={1}
+        borderColor="#40ffffff"
+      >
         <Text text="20:45" size={44} bold color="#ffffff" />
         <Text text="Thursday, 6 November" color="#e4e4f0" />
       </Column>
@@ -103,9 +110,9 @@ vec4 effect(vec2 uv) {
 ```tsx
 import { App, Shader } from "pulsar"
 
-new App().window("main").render(() => (
-  <Shader source="shaders/pulse.frag" fill uniforms={{ color: "#ff6ac1", rings: 3 }} />
-))
+new App()
+  .window("main")
+  .render(() => <Shader source="shaders/pulse.frag" fill uniforms={{ color: "#ff6ac1", rings: 3 }} />)
 ```
 
 ### A live chart on Canvas
@@ -174,15 +181,16 @@ new App().window("main").render(() => (
   </Orbit>
 ))
 ```
+
 ## Which tool to use
 
-| You want                                         | Use                              |
-| ------------------------------------------------ | -------------------------------- |
-| A wave, a bolt or a soft moving background       | `Wave`, `Lightning`, `Aurora`    |
-| Your own glow, pattern or moving light           | `Shader` with a `.frag` file     |
-| A chart, a shape with labels, a drawing in steps | `Canvas`                         |
-| Real nodes moving along a path                   | `Orbit`, `Arrange`               |
-| Frosted surfaces and blurred backdrops           | `blur`, `glass`                  |
+| You want                                         | Use                           |
+| ------------------------------------------------ | ----------------------------- |
+| A wave, a bolt or a soft moving background       | `Wave`, `Lightning`, `Aurora` |
+| Your own glow, pattern or moving light           | `Shader` with a `.frag` file  |
+| A chart, a shape with labels, a drawing in steps | `Canvas`                      |
+| Real nodes moving along a path                   | `Orbit`, `Arrange`            |
+| Frosted surfaces and blurred backdrops           | `blur`, `glass`               |
 
 Effects need a GPU. Under software rendering, such as some virtual machines, shaders, `blur`
 and `glass` are skipped, and `Canvas` still works.
@@ -230,20 +238,20 @@ Shader({ source: "shaders/pulse.frag", height: 180, fillWidth: true, uniforms: {
 `uniform` lines become values you pass from TypeScript: a number, a color string, or an
 array of 2 to 4 numbers. Return a plain color, and Pulsar handles the alpha.
 
-| Name                         | What it gives you                                      |
-| ---------------------------- | ------------------------------------------------------ |
-| `uv`                         | The point, from 0 to 1 across the node.                |
-| `pixel`                      | The same point in pixels.                              |
-| `resolution`                 | The size of the node in pixels.                        |
-| `time`                       | Seconds since it appeared. Stops with `animated: false`. |
-| `wave(x, frequency, speed)`  | A moving wave from -1 to 1. No need for `sin` and pi.  |
-| `noise(x)`, `noise(point)`   | Smooth randomness from 0 to 1.                         |
-| `fbm(point)`                 | Cloud-like randomness, for smoke and flow.             |
-| `zigzag(x, seed)`            | Sharp randomness from -1 to 1, for bolts.              |
-| `segment(point, from, to)`   | Distance to a line segment.                            |
-| `line(distance)`             | A crisp edge from a distance.                          |
-| `glow(distance, radius)`     | A soft light that fades over `radius`.                 |
-| `fade(distance, size)`       | A ramp from 0 to 1 over `size`.                        |
+| Name                        | What it gives you                                        |
+| --------------------------- | -------------------------------------------------------- |
+| `uv`                        | The point, from 0 to 1 across the node.                  |
+| `pixel`                     | The same point in pixels.                                |
+| `resolution`                | The size of the node in pixels.                          |
+| `time`                      | Seconds since it appeared. Stops with `animated: false`. |
+| `wave(x, frequency, speed)` | A moving wave from -1 to 1. No need for `sin` and pi.    |
+| `noise(x)`, `noise(point)`  | Smooth randomness from 0 to 1.                           |
+| `fbm(point)`                | Cloud-like randomness, for smoke and flow.               |
+| `zigzag(x, seed)`           | Sharp randomness from -1 to 1, for bolts.                |
+| `segment(point, from, to)`  | Distance to a line segment.                              |
+| `line(distance)`            | A crisp edge from a distance.                            |
+| `glow(distance, radius)`    | A soft light that fades over `radius`.                   |
+| `fade(distance, size)`      | A ramp from 0 to 1 over `size`.                          |
 
 Most effects follow the same recipe: find the **distance** from the point to your shape, then
 turn it into light with `line` and `glow`.

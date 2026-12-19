@@ -73,7 +73,14 @@ new App().window("main").render(() => (
   <Stack fillWidth fillHeight>
     <Aurora fill color="#2b1055" accent="#0f766e" speed={0.2} />
     <Row fill justify="center" alignItems="center">
-      <Column padding={24} radius={20} gap={4} glass={{ blur: 40, tint: "#33ffffff" }} borderWidth={1} borderColor="#40ffffff">
+      <Column
+        padding={24}
+        radius={20}
+        gap={4}
+        glass={{ blur: 40, tint: "#33ffffff" }}
+        borderWidth={1}
+        borderColor="#40ffffff"
+      >
         <Text text="20:45" size={44} bold color="#ffffff" />
         <Text text="Thursday, 6 November" color="#e4e4f0" />
       </Column>
@@ -104,9 +111,9 @@ vec4 effect(vec2 uv) {
 ```tsx
 import { App, Shader } from "pulsar"
 
-new App().window("main").render(() => (
-  <Shader source="shaders/pulse.frag" fill uniforms={{ color: "#ff6ac1", rings: 3 }} />
-))
+new App()
+  .window("main")
+  .render(() => <Shader source="shaders/pulse.frag" fill uniforms={{ color: "#ff6ac1", rings: 3 }} />)
 ```
 
 ### Живой график на Canvas
@@ -175,15 +182,16 @@ new App().window("main").render(() => (
   </Orbit>
 ))
 ```
+
 ## Что выбрать
 
-| Нужно                                              | Используйте                      |
-| -------------------------------------------------- | -------------------------------- |
-| Волна, молния или мягкий движущийся фон            | `Wave`, `Lightning`, `Aurora`    |
-| Своё свечение, узор или движущийся свет            | `Shader` с файлом `.frag`        |
-| График, фигура с подписями, рисунок по шагам       | `Canvas`                         |
-| Настоящие узлы, движущиеся по траектории           | `Orbit`, `Arrange`               |
-| Матовые поверхности и размытый фон                 | `blur`, `glass`                  |
+| Нужно                                        | Используйте                   |
+| -------------------------------------------- | ----------------------------- |
+| Волна, молния или мягкий движущийся фон      | `Wave`, `Lightning`, `Aurora` |
+| Своё свечение, узор или движущийся свет      | `Shader` с файлом `.frag`     |
+| График, фигура с подписями, рисунок по шагам | `Canvas`                      |
+| Настоящие узлы, движущиеся по траектории     | `Orbit`, `Arrange`            |
+| Матовые поверхности и размытый фон           | `blur`, `glass`               |
 
 Эффектам нужна видеокарта. При программной отрисовке, например в некоторых виртуальных машинах,
 шейдеры, `blur` и `glass` пропускаются, а `Canvas` продолжает работать.
@@ -231,20 +239,20 @@ Shader({ source: "shaders/pulse.frag", height: 180, fillWidth: true, uniforms: {
 Строки `uniform` становятся значениями, которые вы передаёте из TypeScript: число, строка с цветом
 или массив из 2–4 чисел. Возвращайте обычный цвет, с прозрачностью Pulsar разберётся сам.
 
-| Имя                          | Что даёт                                               |
-| ---------------------------- | ------------------------------------------------------ |
-| `uv`                         | Точка, от 0 до 1 по размеру узла.                      |
-| `pixel`                      | Та же точка в пикселях.                                |
-| `resolution`                 | Размер узла в пикселях.                                |
-| `time`                       | Секунды с появления. Стоит при `animated: false`.      |
-| `wave(x, frequency, speed)`  | Бегущая волна от -1 до 1. Без `sin` и числа пи.        |
-| `noise(x)`, `noise(point)`   | Плавная случайность от 0 до 1.                         |
-| `fbm(point)`                 | Случайность как облака, для дыма и течения.            |
-| `zigzag(x, seed)`            | Острая случайность от -1 до 1, для молний.             |
-| `segment(point, from, to)`   | Расстояние до отрезка.                                 |
-| `line(distance)`             | Чёткий край по расстоянию.                             |
-| `glow(distance, radius)`     | Мягкий свет, затухающий на `radius`.                   |
-| `fade(distance, size)`       | Плавный переход от 0 до 1 на `size`.                   |
+| Имя                         | Что даёт                                          |
+| --------------------------- | ------------------------------------------------- |
+| `uv`                        | Точка, от 0 до 1 по размеру узла.                 |
+| `pixel`                     | Та же точка в пикселях.                           |
+| `resolution`                | Размер узла в пикселях.                           |
+| `time`                      | Секунды с появления. Стоит при `animated: false`. |
+| `wave(x, frequency, speed)` | Бегущая волна от -1 до 1. Без `sin` и числа пи.   |
+| `noise(x)`, `noise(point)`  | Плавная случайность от 0 до 1.                    |
+| `fbm(point)`                | Случайность как облака, для дыма и течения.       |
+| `zigzag(x, seed)`           | Острая случайность от -1 до 1, для молний.        |
+| `segment(point, from, to)`  | Расстояние до отрезка.                            |
+| `line(distance)`            | Чёткий край по расстоянию.                        |
+| `glow(distance, radius)`    | Мягкий свет, затухающий на `radius`.              |
+| `fade(distance, size)`      | Плавный переход от 0 до 1 на `size`.              |
 
 Большинство эффектов устроены по одному рецепту: найдите **расстояние** от точки до своей фигуры и
 превратите его в свет через `line` и `glow`.

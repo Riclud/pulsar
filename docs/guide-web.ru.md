@@ -110,17 +110,17 @@ Text({ text: longText, maxLines: 2, elide: "right", fillWidth: true })
 Не нужно стилизовать `button` или `input` с нуля. У них уже есть состояния
 наведения, фокуса и нажатия, и они следуют теме.
 
-| HTML                    | Pulsar                          |
-| ----------------------- | ------------------------------- |
-| `<button>`              | `Button`, `IconButton`          |
-| `<input>`               | `Input`                         |
-| `<textarea>`            | `TextArea`                      |
-| `<input type=search>`   | `SearchField`                   |
-| `<input type=checkbox>` | `Checkbox`, `Switch`            |
-| `<select>`              | `Select`, `Segmented`           |
-| `<input type=range>`    | `Slider`                        |
-| `<img>`                 | `Image`, `Avatar`               |
-| `<dialog>`              | `Sheet`                         |
+| HTML                    | Pulsar                 |
+| ----------------------- | ---------------------- |
+| `<button>`              | `Button`, `IconButton` |
+| `<input>`               | `Input`                |
+| `<textarea>`            | `TextArea`             |
+| `<input type=search>`   | `SearchField`          |
+| `<input type=checkbox>` | `Checkbox`, `Switch`   |
+| `<select>`              | `Select`, `Segmented`  |
+| `<input type=range>`    | `Slider`               |
+| `<img>`                 | `Image`, `Avatar`      |
+| `<dialog>`              | `Sheet`                |
 
 События называются как в вебе: `onClick`, `onInput`, `onChange`. Они получают само
 значение, а не объект события.
@@ -384,20 +384,20 @@ const Counter = component(() => {
 
 ## Что использовать вместо
 
-| Вам нужно                | Используйте                                    |
-| ------------------------ | ---------------------------------------------- |
-| `:hover`                 | `hover: { color: "#333" }`                     |
-| `:active`                | `pressed: { color: "#111", scale: 0.98 }`      |
-| `:disabled`              | `enabled: false`, `disabled: { opacity: 0.5 }` |
-| `transition`, keyframes  | `enter`, `exit`, `transition`                  |
-| Свайп или перетаскивание | `drag: { axis: "x", onRelease }`               |
-| Длинный список           | `VirtualList`                                  |
+| Вам нужно                  | Используйте                                                        |
+| -------------------------- | ------------------------------------------------------------------ |
+| `:hover`                   | `hover: { color: "#333" }`                                         |
+| `:active`                  | `pressed: { color: "#111", scale: 0.98 }`                          |
+| `:disabled`                | `enabled: false`, `disabled: { opacity: 0.5 }`                     |
+| `transition`, keyframes    | `enter`, `exit`, `transition`                                      |
+| Свайп или перетаскивание   | `drag: { axis: "x", onRelease }`                                   |
+| Длинный список             | `VirtualList`                                                      |
 | `display: none` на вкладке | `KeepAlive`, см. [Сохранить экран](../components/#sokhranit-ekran) |
-| `stopPropagation`        | Не нужен: нажатие доходит только до самого вложенного узла |
-| `localStorage`           | `storage`                                      |
-| Хранение токена          | `secureStorage`                                |
-| CSS-переменные и темы    | `defineTheme` и цвета темы вроде `"surface"`   |
-| Своё рисование           | `Canvas`, `Shader` или `Qml({ source })` для QML |
+| `stopPropagation`          | Не нужен: нажатие доходит только до самого вложенного узла         |
+| `localStorage`             | `storage`                                                          |
+| Хранение токена            | `secureStorage`                                                    |
+| CSS-переменные и темы      | `defineTheme` и цвета темы вроде `"surface"`                       |
+| Своё рисование             | `Canvas`, `Shader` или `Qml({ source })` для QML                   |
 
 Не у всего из CSS есть аналог. Нет каскада селекторов, размеров в процентах,
 свойства `transform`. Также у ваших собственных контейнеров нет

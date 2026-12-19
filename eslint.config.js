@@ -2,7 +2,19 @@ import tseslint from "typescript-eslint"
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", ".opencode/**", ".entire/**", ".claude/**", "**/dist/**", "**/build/**", "site/dist/**", "cli/templates/**", "edge/**", "**/*.qml"],
+    ignores: [
+      "**/node_modules/**",
+      ".opencode/**",
+      ".entire/**",
+      ".claude/**",
+      "**/dist/**",
+      "**/build/**",
+      "site/dist/**",
+      "cli/templates/**",
+      "examples/engine-compare/**",
+      "edge/**",
+      "**/*.qml",
+    ],
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
@@ -22,7 +34,10 @@ export default tseslint.config(
       "func-style": ["error", "expression"],
       "prefer-arrow-callback": "error",
       "no-empty": "error",
-      "no-restricted-imports": ["error", { patterns: [{ group: ["node:*"], message: "Import without the node: prefix." }] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["node:*"], message: "Import without the node: prefix." }] },
+      ],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/explicit-module-boundary-types": "error",
       "@typescript-eslint/no-floating-promises": "error",

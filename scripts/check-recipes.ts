@@ -42,7 +42,11 @@ try {
   mkdirSync(join(dir, "node_modules", "@types"), { recursive: true })
   symlinkSync(join(root, "core", "sdk"), join(dir, "node_modules", "pulsar"), "dir")
   // The real path keeps @types/bun next to its own bun-types in Bun's isolated layout.
-  symlinkSync(realpathSync(join(root, "node_modules", "@types", "bun")), join(dir, "node_modules", "@types", "bun"), "dir")
+  symlinkSync(
+    realpathSync(join(root, "node_modules", "@types", "bun")),
+    join(dir, "node_modules", "@types", "bun"),
+    "dir",
+  )
 
   blocks.forEach((code, index) => {
     const file = `recipe-${String(index + 1).padStart(2, "0")}.ts`

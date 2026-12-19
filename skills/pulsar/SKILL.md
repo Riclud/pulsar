@@ -8,6 +8,7 @@ description: Build, run and test Pulsar apps (native desktop and Android apps in
 Pulsar apps are TypeScript (or TSX) that build a UI tree. A native Qt host draws it with no
 browser. One codebase runs on Linux, macOS, Windows and Android. This file covers what you
 need day to day. Next to this file:
+
 - `recipes.md`: working patterns for lists, storage, screens, forms, network, settings,
   files, notifications and layouts. Start from these.
 - `reference.md`: the full API.
@@ -95,6 +96,7 @@ app.run()
 JSX works too (`jsxImportSource: "pulsar"` in tsconfig): `<Column gap={12}>...</Column>`.
 
 **Layout:**
+
 - `Column`, `Row`, `Stack`, `Wrap`, `Grid`.
 - `Page` scrolls and has `header` and `footer`.
 - `Box`, `Card`, `Scroll`.
@@ -102,6 +104,7 @@ JSX works too (`jsxImportSource: "pulsar"` in tsconfig): `<Column gap={12}>...</
 - `Spacer`, `Divider`.
 
 **Controls:**
+
 - `Text`, `Button`, `IconButton`, `Icon`, `Image`, `Avatar`, `Badge`, `Chip`.
 - Fields and toggles: `Input`, `TextArea`, `SearchField`, `Checkbox`, `Switch`, `Radio`, `RadioGroup`.
 - Pickers: `Select`, `Slider`, `RangeSlider`, `Segmented`, `Tabs`.
@@ -111,6 +114,7 @@ JSX works too (`jsxImportSource: "pulsar"` in tsconfig): `<Column gap={12}>...</
 - QML escape hatch: `Qml`.
 
 **Common props** on every node:
+
 - Size: `key`, `width`, `height`, `fill`, `fillWidth`, `fillHeight`, `flex`, `min*`/`max*`.
 - Spacing and alignment: `padding*`, `gap`, `justify`, `alignItems`, `align`.
 - Surface: `color`, `radius`, `borderColor`, `borderWidth`, `opacity`, `visible`.
@@ -192,6 +196,7 @@ After each screen, take `pulsar shot` at about 400x860 and 1100x750 (window size
 ## See and test the app
 
 If a `pulsar` MCP server is connected, use it:
+
 1. `pulsar_start` runs the app offscreen.
 2. `pulsar_ui` and `pulsar_screenshot` show it.
 3. Act with `pulsar_click`, `pulsar_type`, `pulsar_key`, `pulsar_hover` and `pulsar_scroll`.
@@ -200,6 +205,7 @@ If a `pulsar` MCP server is connected, use it:
 Source edits reload the running app.
 
 Without MCP, run `pulsar dev` in the background, and from the app folder run:
+
 - `pulsar ui` and `pulsar shot --out shot.png` to see the app;
 - `pulsar tap "Save"`, `pulsar keys "text"`, `pulsar key enter`, `pulsar hover "Copy"` to act;
 - `pulsar expect "Saved"` to check the result.

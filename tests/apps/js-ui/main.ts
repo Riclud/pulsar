@@ -92,12 +92,12 @@ app.window("main").render(() => {
     items.length === 0
       ? Text({ size: 16 }, "Nothing here yet")
       : For({
-        each: items,
-        keyOf: (task) => task.id,
-        spacing: 8,
-        padding: 12,
-        render: (task) => TaskRow({ task }),
-      }),
+          each: items,
+          keyOf: (task) => task.id,
+          spacing: 8,
+          padding: 12,
+          render: (task) => TaskRow({ task }),
+        }),
     Sheet(
       {
         open: app.store.get("open") === true,

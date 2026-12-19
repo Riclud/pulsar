@@ -408,13 +408,18 @@ const kitPage = page(
         }),
         Row(
           { gap: 10, fillWidth: true },
-          Button({
-            variant: "solid",
-            color: "teal",
-            textColor: "crust",
-            neon: { color: "teal", intensity: 1.15, glow: 0.9, padding: 22 },
-          }, "Glow"),
-          Icon({ name: "bolt", size: 28,
+          Button(
+            {
+              variant: "solid",
+              color: "teal",
+              textColor: "crust",
+              neon: { color: "teal", intensity: 1.15, glow: 0.9, padding: 22 },
+            },
+            "Glow",
+          ),
+          Icon({
+            name: "bolt",
+            size: 28,
             color: "pink",
             neon: { color: "pink", intensity: 1.2, glow: 1, padding: 18 },
           }),
@@ -431,10 +436,17 @@ const kitPage = page(
       Switch({ label: "Disabled", checked: false }),
     ),
   ),
-  Sheet({ placement: "bottom", open: app.store.get("sheet") === true,
+  Sheet(
+    {
+      placement: "bottom",
+      open: app.store.get("sheet") === true,
       title: "Actions",
       onClose: () => app.store.set("sheet", false),
-    }, Text({ text: "Pick an action", color: "subtext" }), Button({ variant: "soft", color: "blue", onClick: () => app.store.set("sheet", false) }, "Share"), Button({ variant: "soft", color: "red", onClick: () => app.store.set("sheet", false) }, "Delete")),
+    },
+    Text({ text: "Pick an action", color: "subtext" }),
+    Button({ variant: "soft", color: "blue", onClick: () => app.store.set("sheet", false) }, "Share"),
+    Button({ variant: "soft", color: "red", onClick: () => app.store.set("sheet", false) }, "Delete"),
+  ),
   Section(
     "Text",
     "text_fields",

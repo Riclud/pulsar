@@ -15,10 +15,7 @@ export interface MigrationOptions {
   store?: MigrationStore
 }
 
-export const runMigrations = async (
-  migrations: Migration[],
-  options: MigrationOptions = {},
-): Promise<number> => {
+export const runMigrations = async (migrations: Migration[], options: MigrationOptions = {}): Promise<number> => {
   const key = options.key ?? "schemaVersion"
   const store = options.store ?? storage
   const saved = await store.get(key)

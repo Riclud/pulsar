@@ -110,17 +110,17 @@ Text({ text: longText, maxLines: 2, elide: "right", fillWidth: true })
 You do not style a `button` or an `input` from scratch. They already have hover,
 focus and pressed states, and they follow the theme.
 
-| HTML                    | Pulsar                          |
-| ----------------------- | ------------------------------- |
-| `<button>`              | `Button`, `IconButton`          |
-| `<input>`               | `Input`                         |
-| `<textarea>`            | `TextArea`                      |
-| `<input type=search>`   | `SearchField`                   |
-| `<input type=checkbox>` | `Checkbox`, `Switch`            |
-| `<select>`              | `Select`, `Segmented`           |
-| `<input type=range>`    | `Slider`                        |
-| `<img>`                 | `Image`, `Avatar`               |
-| `<dialog>`              | `Sheet`                         |
+| HTML                    | Pulsar                 |
+| ----------------------- | ---------------------- |
+| `<button>`              | `Button`, `IconButton` |
+| `<input>`               | `Input`                |
+| `<textarea>`            | `TextArea`             |
+| `<input type=search>`   | `SearchField`          |
+| `<input type=checkbox>` | `Checkbox`, `Switch`   |
+| `<select>`              | `Select`, `Segmented`  |
+| `<input type=range>`    | `Slider`               |
+| `<img>`                 | `Image`, `Avatar`      |
+| `<dialog>`              | `Sheet`                |
 
 Events use web names: `onClick`, `onInput`, `onChange`. They receive the value
 itself, not an event object.
@@ -384,20 +384,20 @@ There are no hook rules and no dependency arrays: whatever a render reads throug
 
 ## What to do instead
 
-| You want                 | Use                                                 |
-| ------------------------ | --------------------------------------------------- |
-| `:hover`                 | `hover: { color: "#333" }`                          |
-| `:active`                | `pressed: { color: "#111", scale: 0.98 }`           |
-| `:disabled`              | `enabled: false`, `disabled: { opacity: 0.5 }`      |
-| `transition`, keyframes  | `enter`, `exit`, `transition`                       |
-| Swipe or drag            | `drag: { axis: "x", onRelease }`                    |
-| A long list              | `VirtualList`                                       |
+| You want                 | Use                                                                        |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `:hover`                 | `hover: { color: "#333" }`                                                 |
+| `:active`                | `pressed: { color: "#111", scale: 0.98 }`                                  |
+| `:disabled`              | `enabled: false`, `disabled: { opacity: 0.5 }`                             |
+| `transition`, keyframes  | `enter`, `exit`, `transition`                                              |
+| Swipe or drag            | `drag: { axis: "x", onRelease }`                                           |
+| A long list              | `VirtualList`                                                              |
 | `display: none` on a tab | `KeepAlive`, see [Keep a screen alive](../components/#keep-a-screen-alive) |
-| `stopPropagation`        | Not needed: a tap reaches only the deepest clickable node |
-| `localStorage`           | `storage`                                           |
-| Storing a token          | `secureStorage`                                     |
-| CSS variables and themes | `defineTheme`, and theme colors such as `"surface"` |
-| Custom drawing           | `Canvas`, `Shader`, or `Qml({ source })` for raw QML |
+| `stopPropagation`        | Not needed: a tap reaches only the deepest clickable node                  |
+| `localStorage`           | `storage`                                                                  |
+| Storing a token          | `secureStorage`                                                            |
+| CSS variables and themes | `defineTheme`, and theme colors such as `"surface"`                        |
+| Custom drawing           | `Canvas`, `Shader`, or `Qml({ source })` for raw QML                       |
 
 Not every CSS feature has an equivalent. There is no selector cascade, no
 percentage size and no `transform` prop. Your own containers

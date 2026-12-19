@@ -3,9 +3,11 @@ import { App, Box, Column, For, Page, Text } from "../../../core/sdk/index.ts"
 const app = new App()
 const items = ["one", "two", "three"]
 
-const report = (name: string) => ({ height }: { width: number; height: number }) => {
-  console.log(`LIST ${name} ${Math.round(height)}`)
-}
+const report =
+  (name: string) =>
+  ({ height }: { width: number; height: number }) => {
+    console.log(`LIST ${name} ${Math.round(height)}`)
+  }
 
 const row = (item: string) => Box({ key: item, height: 40 }, Text({ text: item }))
 

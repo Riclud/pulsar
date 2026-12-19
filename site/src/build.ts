@@ -345,7 +345,10 @@ const slugs = [
 
 const navGroups: Record<Lang, Array<{ label: string; slugs: string[] }>> = {
   en: [
-    { label: "Guide", slugs: ["guide/web", "guide", "guide/components", "guide/graphics", "guide/api", "guide/agents"] },
+    {
+      label: "Guide",
+      slugs: ["guide/web", "guide", "guide/components", "guide/graphics", "guide/api", "guide/agents"],
+    },
     { label: "Setup", slugs: ["platforms", "requirements", "install", "quick-start"] },
     { label: "Reference", slugs: ["cli", "manifest", "app-api", "ui", "qml"] },
     {
@@ -354,7 +357,10 @@ const navGroups: Record<Lang, Array<{ label: string; slugs: string[] }>> = {
     },
   ],
   ru: [
-    { label: "Руководство", slugs: ["guide/web", "guide", "guide/components", "guide/graphics", "guide/api", "guide/agents"] },
+    {
+      label: "Руководство",
+      slugs: ["guide/web", "guide", "guide/components", "guide/graphics", "guide/api", "guide/agents"],
+    },
     { label: "Установка", slugs: ["platforms", "requirements", "install", "quick-start"] },
     { label: "Справочник", slugs: ["cli", "manifest", "app-api", "ui", "qml"] },
     {

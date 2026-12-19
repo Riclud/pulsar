@@ -78,17 +78,17 @@ A value is simply read while rendering, and a function in an `on*` prop runs on 
 Every node accepts these, in addition to `Row`, `Column`, `Box`, `Card` and the
 rest of the table above:
 
-| Prop                                       | Meaning                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------- |
-| `paddingX`, `paddingY`                     | Horizontal and vertical padding on layouts, `Box` and `Card`.       |
-| `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft` | One side; wins over `paddingX`, `paddingY` and `padding`. |
-| `justify`                                  | `Row`/`Column`: `start`, `center`, `end`, `between`, `around`, `evenly`. |
-| `alignItems`                               | `Row`/`Column`: `start`, `center`, `end`, `stretch` on the cross axis. |
-| `flex`                                     | Share of the free space along the parent `Row` or `Column`.         |
-| `minWidth`, `minHeight`, `maxHeight`       | Size limits inside a layout.                                        |
-| `clip`                                     | Cut off content outside the node.                                   |
-| `zIndex`                                   | Stacking order among siblings.                                      |
-| `absolute`                                 | `{ top, right, bottom, left }` offsets. Only inside a `Stack`.      |
+| Prop                                                         | Meaning                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `paddingX`, `paddingY`                                       | Horizontal and vertical padding on layouts, `Box` and `Card`.            |
+| `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft` | One side; wins over `paddingX`, `paddingY` and `padding`.                |
+| `justify`                                                    | `Row`/`Column`: `start`, `center`, `end`, `between`, `around`, `evenly`. |
+| `alignItems`                                                 | `Row`/`Column`: `start`, `center`, `end`, `stretch` on the cross axis.   |
+| `flex`                                                       | Share of the free space along the parent `Row` or `Column`.              |
+| `minWidth`, `minHeight`, `maxHeight`                         | Size limits inside a layout.                                             |
+| `clip`                                                       | Cut off content outside the node.                                        |
+| `zIndex`                                                     | Stacking order among siblings.                                           |
+| `absolute`                                                   | `{ top, right, bottom, left }` offsets. Only inside a `Stack`.           |
 
 `Row`, `Column`, `Wrap` and `Stack` also accept the surface props of `Box`:
 `color`, `hoverColor`, `radius`, `borderWidth`, `borderColor`, `gradient`,
@@ -109,16 +109,16 @@ A `Row` or `Column` is as wide as its content unless it has `fillWidth`. See
 
 Motion runs in the renderer, so it stays smooth even while JavaScript is busy.
 
-| Prop         | Meaning                                                                         |
-| ------------ | ------------------------------------------------------------------------------- |
-| `hover`      | `{ color, borderColor, opacity, scale }` while the pointer is over the node.    |
-| `pressed`    | The same, while the node is held down.                                          |
-| `disabled`   | The same, while `enabled` is false.                                             |
-| `enabled`    | `false` ignores input on the node and everything inside it.                     |
-| `enter`      | `{ opacity, x, y, scale }` to animate from when it appears or becomes visible.  |
-| `exit`       | The same, to animate to before it is removed or hidden.                         |
-| `transition` | `{ duration, curve }`; `curve` is `spring`, `ease` or `linear`.                 |
-| `drag`       | `{ axis, threshold, onRelease }`; follows the finger, then springs back.        |
+| Prop         | Meaning                                                                        |
+| ------------ | ------------------------------------------------------------------------------ |
+| `hover`      | `{ color, borderColor, opacity, scale }` while the pointer is over the node.   |
+| `pressed`    | The same, while the node is held down.                                         |
+| `disabled`   | The same, while `enabled` is false.                                            |
+| `enabled`    | `false` ignores input on the node and everything inside it.                    |
+| `enter`      | `{ opacity, x, y, scale }` to animate from when it appears or becomes visible. |
+| `exit`       | The same, to animate to before it is removed or hidden.                        |
+| `transition` | `{ duration, curve }`; `curve` is `spring`, `ease` or `linear`.                |
+| `drag`       | `{ axis, threshold, onRelease }`; follows the finger, then springs back.       |
 
 ```ts
 Card(
@@ -859,11 +859,7 @@ Card(
 ### Search with loading, empty and error states
 
 ```ts
-Column(
-  { fill: true, gap: 12, padding: 16 },
-  SearchField({ placeholder: "Search", onInput: runSearch }),
-  searchBody(),
-)
+Column({ fill: true, gap: 12, padding: 16 }, SearchField({ placeholder: "Search", onInput: runSearch }), searchBody())
 ```
 
 ```ts
@@ -912,38 +908,38 @@ Sheet(
 
 ## Cheat sheet
 
-| Component        | Key props                                              | Main events                        |
-| ---------------- | ------------------------------------------------------ | ---------------------------------- |
-| `Column`/`Row`   | `gap`, `padding`, `fill`, `fillWidth`, `align`         | —                                  |
-| `Card`/`Box`     | `padding`, `radius`, `elevation`, `gradient`, `border` | `onLongPress`                      |
-| `KeepAlive`      | `active`; content is a function                        | —            |
-| `Scroll`         | `fill`, `gap`, `padding`, `overscroll`, `flick`        | —                                  |
-| `Shader`         | `source`, `uniforms`, `animated`                       | —               |
-| `Wave`/`Lightning`/`Aurora` | `color`, `speed` and more                   | —               |
-| `Orbit`          | `radiusX`, `radiusY`, `speed`, `spin`, `depth`         | —               |
-| `Arrange`        | `arrange`, `params`, `animated`, `transition`          | —               |
-| `Canvas`         | `draw`, `params`, `animated`, `fps`                    | —               |
-| `Text`           | `size`, `weight`, `color`, `markdown`, `elide`         | —                                  |
-| `Button`         | `variant`, `size`, `icon`, `badge`, `enabled`          | `onClick`, `onLongPress`           |
-| `IconButton`     | `icon`, `size`, `color`, `badge`                       | `onClick`                          |
-| `Input`          | `value`, `placeholder`, `password`, `keyboardType`     | `onInput`, `onSubmitted`           |
-| `SearchField`    | `debounce`, `value`, `placeholder`                     | `onInput`, `onSubmit`, `onClear`   |
-| `Checkbox`       | `checked`, `label`                                     | `onToggle`                         |
-| `Switch`         | `checked`, `label`                                     | `onToggle`                         |
-| `RadioGroup`     | `options`, `value`, `direction`                        | `onChange`                         |
-| `Slider`         | `min`, `max`, `value`                                  | `onChange`                         |
-| `RangeSlider`    | `min`, `max`, `from`, `to`, `step`                     | `onChange(from, to)`               |
-| `Select`         | `options`, `value`                                     | `onChange`                         |
-| `Segmented`      | `items`, `value`                                       | `onChange`                         |
-| `Tabs`           | `items`, `index`                                       | `onChange`                         |
-| `Pager`          | `index`, `interactive`                                 | `onPageChange`                     |
-| `NavBar`         | `items`, `value`, `activeColor`, `showLabels`          | `onChange`                         |
-| `NavigationRail` | `items`, `index`, `expanded`, `padding`                | `onChange`                         |
-| `Sheet`          | `open`, `title`, `dismissible`, `duration`             | `onClose`                          |
-| `Menu`           | `open`, `items`                                        | `onSelect(id)`, `onClose`          |
-| `Snackbar`       | `open`, `text`, `actionLabel`, `duration`              | `onAction`, `onClose`              |
-| `For`            | `each`, `keyOf`, `render`, `spacing`                   | —                                  |
-| `VirtualList`    | `items`, `selectable`, `refreshable`, `swipeActions`   | `onPress`, `onSelect`, `onRefresh` |
+| Component                   | Key props                                              | Main events                        |
+| --------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| `Column`/`Row`              | `gap`, `padding`, `fill`, `fillWidth`, `align`         | —                                  |
+| `Card`/`Box`                | `padding`, `radius`, `elevation`, `gradient`, `border` | `onLongPress`                      |
+| `KeepAlive`                 | `active`; content is a function                        | —                                  |
+| `Scroll`                    | `fill`, `gap`, `padding`, `overscroll`, `flick`        | —                                  |
+| `Shader`                    | `source`, `uniforms`, `animated`                       | —                                  |
+| `Wave`/`Lightning`/`Aurora` | `color`, `speed` and more                              | —                                  |
+| `Orbit`                     | `radiusX`, `radiusY`, `speed`, `spin`, `depth`         | —                                  |
+| `Arrange`                   | `arrange`, `params`, `animated`, `transition`          | —                                  |
+| `Canvas`                    | `draw`, `params`, `animated`, `fps`                    | —                                  |
+| `Text`                      | `size`, `weight`, `color`, `markdown`, `elide`         | —                                  |
+| `Button`                    | `variant`, `size`, `icon`, `badge`, `enabled`          | `onClick`, `onLongPress`           |
+| `IconButton`                | `icon`, `size`, `color`, `badge`                       | `onClick`                          |
+| `Input`                     | `value`, `placeholder`, `password`, `keyboardType`     | `onInput`, `onSubmitted`           |
+| `SearchField`               | `debounce`, `value`, `placeholder`                     | `onInput`, `onSubmit`, `onClear`   |
+| `Checkbox`                  | `checked`, `label`                                     | `onToggle`                         |
+| `Switch`                    | `checked`, `label`                                     | `onToggle`                         |
+| `RadioGroup`                | `options`, `value`, `direction`                        | `onChange`                         |
+| `Slider`                    | `min`, `max`, `value`                                  | `onChange`                         |
+| `RangeSlider`               | `min`, `max`, `from`, `to`, `step`                     | `onChange(from, to)`               |
+| `Select`                    | `options`, `value`                                     | `onChange`                         |
+| `Segmented`                 | `items`, `value`                                       | `onChange`                         |
+| `Tabs`                      | `items`, `index`                                       | `onChange`                         |
+| `Pager`                     | `index`, `interactive`                                 | `onPageChange`                     |
+| `NavBar`                    | `items`, `value`, `activeColor`, `showLabels`          | `onChange`                         |
+| `NavigationRail`            | `items`, `index`, `expanded`, `padding`                | `onChange`                         |
+| `Sheet`                     | `open`, `title`, `dismissible`, `duration`             | `onClose`                          |
+| `Menu`                      | `open`, `items`                                        | `onSelect(id)`, `onClose`          |
+| `Snackbar`                  | `open`, `text`, `actionLabel`, `duration`              | `onAction`, `onClose`              |
+| `For`                       | `each`, `keyOf`, `render`, `spacing`                   | —                                  |
+| `VirtualList`               | `items`, `selectable`, `refreshable`, `swipeActions`   | `onPress`, `onSelect`, `onRefresh` |
 
 ## Accessibility
 

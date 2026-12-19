@@ -70,23 +70,23 @@ Claude Code and opencode read `.claude/skills`.
 
 ## Tools
 
-| Tool | What it does |
-| --- | --- |
-| `pulsar_start` | Runs the app with live reload. `appDir` picks the folder, `visible: true` opens a real window. |
-| `pulsar_stop` | Stops it. |
-| `pulsar_ui` | The UI tree as an outline: type, `#id`, text, `[events]` and path per node. `json: true` returns every prop. |
-| `pulsar_screenshot` | A PNG of the window, taken after transitions settle (`settleMs`, default 300). |
-| `pulsar_click` | A real mouse click at a node. |
-| `pulsar_hover` | Moves the pointer over a node; `leave: true` takes it off the window. |
-| `pulsar_scroll` | Turns the wheel over a node; `dy` in pixels, 120 per notch. |
-| `pulsar_type` | Types into the focused field key by key, or sets a field's value with `into`. |
-| `pulsar_key` | A key with optional modifiers: `enter`, `escape`, `tab`, `ctrl+s`, `shift+tab`. |
-| `pulsar_back` | The Android back event. |
-| `pulsar_wait_for` | Waits until a text appears in the tree. |
-| `pulsar_state` | The app store. |
-| `pulsar_eval` | Evaluates JS in the app (QuickJS apps). |
-| `pulsar_logs` | Recent output: logs, errors and reloads. |
-| `pulsar_reload` | Restarts the runtime; the window stays. |
+| Tool                | What it does                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pulsar_start`      | Runs the app with live reload. `appDir` picks the folder, `visible: true` opens a real window.               |
+| `pulsar_stop`       | Stops it.                                                                                                    |
+| `pulsar_ui`         | The UI tree as an outline: type, `#id`, text, `[events]` and path per node. `json: true` returns every prop. |
+| `pulsar_screenshot` | A PNG of the window, taken after transitions settle (`settleMs`, default 300).                               |
+| `pulsar_click`      | A real mouse click at a node.                                                                                |
+| `pulsar_hover`      | Moves the pointer over a node; `leave: true` takes it off the window.                                        |
+| `pulsar_scroll`     | Turns the wheel over a node; `dy` in pixels, 120 per notch.                                                  |
+| `pulsar_type`       | Types into the focused field key by key, or sets a field's value with `into`.                                |
+| `pulsar_key`        | A key with optional modifiers: `enter`, `escape`, `tab`, `ctrl+s`, `shift+tab`.                              |
+| `pulsar_back`       | The Android back event.                                                                                      |
+| `pulsar_wait_for`   | Waits until a text appears in the tree.                                                                      |
+| `pulsar_state`      | The app store.                                                                                               |
+| `pulsar_eval`       | Evaluates JS in the app (QuickJS apps).                                                                      |
+| `pulsar_logs`       | Recent output: logs, errors and reloads.                                                                     |
+| `pulsar_reload`     | Restarts the runtime; the window stays.                                                                      |
 
 The tools name a node by its visible text, an icon button's `a11yLabel`, a `path` or `id`
 from `pulsar_ui`, or window `x` and `y`. Give icon buttons an `a11yLabel`: the agent finds

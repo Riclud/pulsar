@@ -492,7 +492,6 @@ const engineRender = (): NervRender | null => {
   return engineRenderHook
 }
 
-
 export class App {
   static current: App | null = null
 

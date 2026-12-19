@@ -25,4 +25,3 @@ app.window("main").render(() => {
     ),
   )
 })
-

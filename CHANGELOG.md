@@ -116,7 +116,7 @@ All notable changes to this project are documented here. The format follows
 - Build jobs follow the cores and the available memory (about 1.5 GB per job) for
   `bun run build`, the test runner and the Android build; `PULSAR_BUILD_JOBS=n` overrides it.
 - A test runner: `bun run test` builds once and runs every suite concurrently, `bun run
-  test:changed` runs only the suites the changed files affect, and `PULSAR_TEST_JOBS=n` sets the
+test:changed` runs only the suites the changed files affect, and `PULSAR_TEST_JOBS=n` sets the
   parallelism. `AGENTS.md` describes the workflow for coding agents.
 
 ### Changed
@@ -254,7 +254,7 @@ All notable changes to this project are documented here. The format follows
   JS-built tree; the loaded item gets `pulsarEmit(name, value)` for events.
 - `onLayout` reports the measured `{ width, height }` of any node.
 - `Page`, `Scroll` and `For` accept `onScroll` with `{ offset, contentHeight,
-  height }`.
+height }`.
 - Every node accepts `onFocus`/`onBlur`, and `a11yRole`/`a11yChecked` map to Qt
   Accessible roles and state.
 - `Page` and `Scroll` accept `flickVelocity`, `flickDeceleration` and

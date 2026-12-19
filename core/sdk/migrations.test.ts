@@ -20,8 +20,18 @@ describe("runMigrations", () => {
     const store = memoryStore()
     const ran: number[] = []
     const migrations = [
-      { version: 2, up: () => { ran.push(2) } },
-      { version: 1, up: () => { ran.push(1) } },
+      {
+        version: 2,
+        up: () => {
+          ran.push(2)
+        },
+      },
+      {
+        version: 1,
+        up: () => {
+          ran.push(1)
+        },
+      },
     ]
 
     expect(await runMigrations(migrations, { store })).toBe(2)

@@ -21,7 +21,18 @@ const root = resolve(import.meta.dir, "..")
 const buildNative = async (): Promise<boolean> => {
   const steps = [
     ["cmake", "-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Release"],
-    ["cmake", "--build", "build", "--target", "all", "qjs-runtime", "qml-host-qjs", "qml-host", "bridge", ...cmakeParallel()],
+    [
+      "cmake",
+      "--build",
+      "build",
+      "--target",
+      "all",
+      "qjs-runtime",
+      "qml-host-qjs",
+      "qml-host",
+      "bridge",
+      ...cmakeParallel(),
+    ],
   ]
 
   for (const cmd of steps) {

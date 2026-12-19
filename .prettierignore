@@ -9,3 +9,4 @@ build-*
 **/build
 **/dist
 aqtinstall.log
+packaging/winget
