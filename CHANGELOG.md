@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-19
+
 ### Changed
 
 - Bun is no longer an engine: apps that need Node or Bun APIs run on **nerv** (the default
