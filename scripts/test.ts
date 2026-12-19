@@ -4,6 +4,7 @@
 // Usage: bun scripts/test.ts [suite ...]   (no names: every suite)
 import { resolve } from "path"
 import { runPool, testJobs } from "./lib/pool.ts"
+import { runCommand } from "./lib/spawn.ts"
 import { suites, type Suite } from "./lib/suites.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
 import { linkNervRuntime } from "../cli/core.ts"
@@ -36,12 +37,7 @@ const buildNative = async (): Promise<boolean> => {
   ]
 
   for (const cmd of steps) {
-    const proc = Bun.spawn({ cmd, cwd: root, stdout: "pipe", stderr: "pipe" })
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ])
+    const { stdout, stderr, exitCode } = await runCommand(cmd, root)
 
     if (exitCode === 0) continue
 
@@ -56,19 +52,10 @@ const buildNative = async (): Promise<boolean> => {
 const runSuite = async (suite: Suite): Promise<Result> => {
   const started = Date.now()
 
-  const proc = Bun.spawn({
-    cmd: [...suite.cmd],
-    cwd: root,
-    env: { ...process.env, PULSAR_TEST_PREBUILT: "1" },
-    stdout: "pipe",
-    stderr: "pipe",
+  const { stdout, stderr, exitCode } = await runCommand([...suite.cmd], root, {
+    ...process.env,
+    PULSAR_TEST_PREBUILT: "1",
   })
-
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
 
   const seconds = (Date.now() - started) / 1000
   const passed = exitCode === 0
