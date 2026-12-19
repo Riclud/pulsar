@@ -1,5 +1,12 @@
 import { Computation, signal } from "./reactive.ts"
-import { pruneTemplates, setTemplateHost, withRowScope, type Template, type TemplateState } from "./template.ts"
+import {
+  pruneTemplates,
+  setNodeBuilder,
+  setTemplateHost,
+  withRowScope,
+  type Template,
+  type TemplateState,
+} from "./template.ts"
 import type { ColorValue } from "./theme.ts"
 import { warnUnknownProps } from "./unknown-props.ts"
 
@@ -1142,6 +1149,12 @@ const makeNode = <P extends object>(
 // The same call under a name the known-props generator does not read: these props were already
 // narrowed by the caller, and their static type still lists what the caller took out.
 const forwardNode = makeNode
+
+setNodeBuilder((type, props, children) => {
+  if (!hasNodeHooks(props)) return plainNode(type, props, children, undefined, undefined, true)
+
+  return forwardNode(type, props, children)
+})
 
 const hookedNode = <P extends object>(
   type: UiNodeType,

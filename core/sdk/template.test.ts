@@ -50,6 +50,7 @@ const TextT = __template({
       ],
       childParts: [],
       factory: Text,
+      direct: true,
     },
   ],
   size: 2,

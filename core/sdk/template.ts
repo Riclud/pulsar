@@ -15,6 +15,7 @@ export interface TemplateNodeSpec {
   bindings: SlotBinding[]
   childParts: ChildPart[]
   factory: unknown
+  direct?: boolean
 }
 
 export interface TemplateSpec {
@@ -26,6 +27,7 @@ export interface Template {
   id: number
   nodes: TemplateNodeSpec[]
   owners: number[]
+  direct: boolean[]
   size: number
 }
 
@@ -44,6 +46,14 @@ export interface TemplateHost {
 
 export type NodeFactory = (props: Record<string, unknown>, ...children: UiChild[]) => UiNode
 
+export type NodeBuilder = (type: UiNodeType, props: Record<string, unknown>, children: UiChild[]) => UiNode
+
+let nodeBuilder: NodeBuilder | null = null
+
+export const setNodeBuilder = (build: NodeBuilder | null): void => {
+  nodeBuilder = build
+}
+
 let nextTemplateID = 1
 
 let templateHost: TemplateHost | null = null
@@ -52,12 +62,18 @@ const rowScope: Array<string | number> = []
 
 export const __template = (spec: TemplateSpec): Template => {
   const owners: number[] = []
+  const direct: boolean[] = []
 
   spec.nodes.forEach((node, index) => {
-    for (const binding of node.bindings) owners[binding.index] = index
+    for (const binding of node.bindings) {
+      owners[binding.index] = index
+      if (binding.kind === "event") direct[index] = false
+    }
+
+    direct[index] = direct[index] !== false && node.direct === true
   })
 
-  return { id: nextTemplateID++, nodes: spec.nodes, owners, size: spec.size }
+  return { id: nextTemplateID++, nodes: spec.nodes, owners, direct, size: spec.size }
 }
 
 export const __render = (template: Template, values: unknown[]): UiNode | null => {
@@ -239,6 +255,8 @@ const rebuildNode = (template: Template, state: TemplateState, index: number): U
 
     return state.values[part.index] as UiChild
   })
+
+  if (template.direct[index] && nodeBuilder) return nodeBuilder(spec.type, props, children)
 
   const factory = spec.factory as NodeFactory
 

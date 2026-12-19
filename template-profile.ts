@@ -31,6 +31,7 @@ const textNode = (index: number, key: number, value: number) => {
     ],
     childParts: [],
     factory: Text,
+    direct: true,
   }
 }
 
