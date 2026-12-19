@@ -191,6 +191,7 @@ void testRevalidation(const QDir &dir)
     check(cache.contains(path, size), "hit before the rewrite");
     cache.waitForRevalidation();
     check(cache.stats() == statsBefore + 1 && cache.contains(path, size), "revalidation stats the file and keeps an unchanged entry");
+    cache.waitForRevalidation();
 
     QImage changed(QSize(300, 150), QImage::Format_RGB32);
 

@@ -75,6 +75,7 @@ export const linkNervRuntime = (): boolean => {
   if (!existsSync(join(pkg, "package.json"))) return false
 
   linkDir(join(root, "node_modules", "pulsar-runtime"), pkg)
+  linkDir(join(root, "node_modules", "pulsar"), join(root, "core", "sdk"))
 
   if (source !== root) linkDir(join(source, "node_modules", "pulsar"), join(root, "core", "sdk"))
 
