@@ -20,13 +20,17 @@ export const pulsarRoot = (): string => {
 /** True when this is the single-file `pulsar` binary, which carries Bun inside. */
 export const isCompiled = (): boolean => /\$bunfs|~BUN/.test(import.meta.dir)
 
-/** Root of the nerv checkout that carries the runtime package. */
+/** Root of the directory that carries the runtime package, a bundled copy or the nerv checkout. */
 export const nervRoot = (): string => {
   const root = process.env.PULSAR_NERV_ROOT
 
   if (root) return resolve(root)
 
-  return resolve(pulsarRoot(), "..", "nerv")
+  const rootDir = pulsarRoot()
+
+  if (existsSync(join(rootDir, "packages", "pulsar-runtime", "package.json"))) return rootDir
+
+  return resolve(rootDir, "..", "nerv")
 }
 
 /** The runtime sources, which live in the nerv checkout, not here. */

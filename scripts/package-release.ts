@@ -8,7 +8,7 @@ import { spawnSync } from "child_process"
 import { createHash } from "crypto"
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "fs"
 import { dirname, join, relative, resolve, sep } from "path"
-import { platformId } from "../cli/core.ts"
+import { nervRoot, platformId } from "../cli/core.ts"
 import { qtConfText, qtFiles, qtTools } from "../cli/qt.ts"
 
 const root = resolve(import.meta.dir, "..")
@@ -32,10 +32,39 @@ mkdirSync(out, { recursive: true })
 
 // --- CLI distribution ---
 // bin/pulsar is the CLI compiled with Bun inside it, so users need no Bun.
-const cliStage = join(out, ".stage-cli")
-const cliBinary = join(cliStage, "bin", `pulsar${exe}`)
+const CLI_PATHS = [
+  "cli",
+  "core",
+  "CMakeLists.txt",
+  "package.json",
+  "tsconfig.json",
+  "host",
+  "bridge",
+  "launcher",
+  "android",
+  "android-scanner",
+]
 
-mkdirSync(dirname(cliBinary), { recursive: true })
+const cliStage = join(out, ".stage-cli")
+
+rmSync(cliStage, { recursive: true, force: true })
+mkdirSync(join(cliStage, "bin"), { recursive: true })
+
+for (const path of CLI_PATHS) {
+  cpSync(join(root, path), join(cliStage, path), { recursive: true })
+}
+
+const runtimePackage = join(nervRoot(), "packages", "pulsar-runtime")
+
+if (!existsSync(join(runtimePackage, "package.json"))) {
+  throw new Error(`missing the pulsar-runtime package at ${runtimePackage}; set PULSAR_NERV_ROOT`)
+}
+
+for (const path of ["package.json", "src"]) {
+  cpSync(join(runtimePackage, path), join(cliStage, "packages", "pulsar-runtime", path), { recursive: true })
+}
+
+const cliBinary = join(cliStage, "bin", `pulsar${exe}`)
 
 const compiled = spawnSync(
   process.execPath,
@@ -53,20 +82,7 @@ if (!readFileSync(join(root, "tsconfig.json"), "utf8").includes('"jsxImportSourc
   throw new Error("tsconfig.json must set jsxImportSource to pulsar")
 }
 
-const CLI_PATHS = [
-  "cli",
-  "core",
-  "CMakeLists.txt",
-  "package.json",
-  "tsconfig.json",
-  "host",
-  "bridge",
-  "launcher",
-  "android",
-  "android-scanner",
-]
-
-tar(`pulsar-cli-${platform}.tar.gz`, root, [...CLI_PATHS, "-C", cliStage, "bin"])
+tar(`pulsar-cli-${platform}.tar.gz`, cliStage, ["."])
 
 // --- Toolchain ---
 const qmlHost = join(root, "build", "bin", `qml-host${exe}`)
@@ -166,6 +182,7 @@ for (const path of [...CLI_PATHS, "LICENSE", "THIRD_PARTY_NOTICES.md"]) {
 }
 
 cpSync(join(cliStage, "bin"), join(full, "bin"), { recursive: true })
+cpSync(join(cliStage, "packages"), join(full, "packages"), { recursive: true })
 cpSync(join(out, ".stage-fat"), full, { recursive: true })
 
 // winget needs a zip. Only the Windows bsdtar writes one; Git Bash puts GNU tar first
