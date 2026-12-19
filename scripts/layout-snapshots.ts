@@ -20,6 +20,7 @@ import { cmakeParallel } from "../cli/jobs.ts"
 import { engineBinary, runtimeEntry } from "../cli/core.ts"
 import { startDrive } from "./lib/devdrive.ts"
 import { prebuilt, runPool, testJobs } from "./lib/pool.ts"
+import { runCommand, sleep, startProcess } from "./lib/spawn.ts"
 
 const root = resolve(import.meta.dir, "..")
 const fixtures = join(root, "tests", "layout")
@@ -128,26 +129,20 @@ const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; l
       }),
     )
 
-    const run = Bun.spawn({
-      cmd: [binary],
-      cwd: dir,
-      env: {
-        ...process.env,
-        PULSAR_APP: dir,
-        PULSAR_RUNTIME_ENTRY: runtimeEntry(),
-        PULSAR_ENGINE_BIN: engineBinary() ?? "",
-        PULSAR_DEV_URL: drive.url,
-        PULSAR_TRANSITION: "none",
-        PULSAR_DEBUG: "1",
-        QT_QPA_PLATFORM: "offscreen",
-        QT_QUICK_BACKEND: "software",
-        AUTO_QUIT_MS: "9000",
-        XDG_DATA_HOME: join(dir, "data"),
-        XDG_CONFIG_HOME: join(dir, "config"),
-        XDG_CACHE_HOME: join(dir, "cache"),
-      },
-      stdout: "pipe",
-      stderr: "pipe",
+    const run = await startProcess([binary], dir, {
+      ...process.env,
+      PULSAR_APP: dir,
+      PULSAR_RUNTIME_ENTRY: runtimeEntry(),
+      PULSAR_ENGINE_BIN: engineBinary() ?? "",
+      PULSAR_DEV_URL: drive.url,
+      PULSAR_TRANSITION: "none",
+      PULSAR_DEBUG: "1",
+      QT_QPA_PLATFORM: "offscreen",
+      QT_QUICK_BACKEND: "software",
+      AUTO_QUIT_MS: "9000",
+      XDG_DATA_HOME: join(dir, "data"),
+      XDG_CONFIG_HOME: join(dir, "config"),
+      XDG_CACHE_HOME: join(dir, "cache"),
     })
 
     const timer = setTimeout(() => run.kill("SIGKILL"), 20000)
@@ -187,20 +182,20 @@ const capture = async (fixture: Fixture): Promise<{ tree: LayoutNode[] | null; l
     ])
 
     // The host says when the first frame is up; a host that never gets there still times out.
-    await Promise.race([firstFrame, Bun.sleep(4000)])
+    await Promise.race([firstFrame, sleep(4000)])
 
     // Wheel turns start once the window is up, 80 ms apart, then the spring settles.
     for (const turn of fixture.wheel) {
       drive.push({ cmd: "wheel", text: turn.label, dy: turn.dy })
-      await Bun.sleep(80)
+      await sleep(80)
     }
 
-    await Bun.sleep(fixture.wheel.length ? 780 : 300)
+    await sleep(fixture.wheel.length ? 780 : 300)
 
     const read = drive.push({ cmd: "tree", geometry: true })
     const deadline = Date.now() + 5000
 
-    while (!drive.replies.some((reply) => reply.id === read) && Date.now() < deadline) await Bun.sleep(20)
+    while (!drive.replies.some((reply) => reply.id === read) && Date.now() < deadline) await sleep(20)
 
     run.kill()
     await reading
@@ -287,12 +282,15 @@ const checkOnce = async (fixture: Fixture): Promise<Outcome> => {
 }
 
 if (!prebuilt()) {
-  const build = Bun.spawnSync(["cmake", "--build", join(root, "build"), "--target", "qml-host", ...cmakeParallel()], {
-    stdout: "inherit",
-    stderr: "inherit",
-  })
+  const build = await runCommand(
+    ["cmake", "--build", join(root, "build"), "--target", "qml-host", ...cmakeParallel()],
+    root,
+  )
 
-  if (build.exitCode !== 0) process.exit(build.exitCode ?? 1)
+  if (build.exitCode !== 0) {
+    console.error(`${build.stdout}${build.stderr}`)
+    process.exit(build.exitCode)
+  }
 }
 
 const selected = readdirSync(fixtures)

@@ -3,7 +3,9 @@
 import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join, resolve } from "path"
+import { bundle } from "./lib/bundle.ts"
 import { prebuilt } from "./lib/pool.ts"
+import { runCommand } from "./lib/spawn.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
 import { linkNervRuntime } from "../cli/core.ts"
 
@@ -12,30 +14,23 @@ linkNervRuntime()
 const root = resolve(import.meta.dir, "..")
 const binary = join(root, "build", "bin", process.platform === "win32" ? "qml-host-qjs.exe" : "qml-host-qjs")
 
-const build = prebuilt()
-  ? { exitCode: 0 }
-  : Bun.spawnSync({
-      cmd: ["cmake", "--build", "build", "--target", "qml-host-qjs", ...cmakeParallel()],
-      cwd: root,
-      stdio: ["ignore", "ignore", "inherit"],
-    })
+if (!prebuilt()) {
+  await runCommand(["cmake", "--build", "build", "--target", "qml-host-qjs", ...cmakeParallel()], root)
+}
 
-if (build.exitCode !== 0 || !existsSync(binary)) {
+if (!existsSync(binary)) {
   console.error("embedded-qml: qml-host-qjs is not built")
   process.exit(1)
 }
 
-const config = {
-  entrypoints: [join(root, "tests", "embedded", "qml", "main.ts")],
-  target: "browser",
+const bundled = await bundle({
+  entrypoint: join(root, "tests", "embedded", "qml", "main.ts"),
   format: "iife",
-  write: false,
-} as unknown as Parameters<typeof Bun.build>[0]
+  cwd: root,
+})
 
-const result = await Bun.build(config)
-
-if (!result.success) {
-  for (const log of result.logs) console.error(log.message)
+if (!bundled.success) {
+  for (const log of bundled.logs) console.error(log)
   process.exit(1)
 }
 
@@ -44,26 +39,20 @@ const tmp = mkdtempSync(join(tmpdir(), "pulsar-embedded-qml-"))
 try {
   cpSync(join(root, "tests", "embedded", "qml", "pulsar.json"), join(tmp, "pulsar.json"))
   cpSync(join(root, "tests", "embedded", "qml", "ui"), join(tmp, "ui"), { recursive: true })
-  writeFileSync(join(tmp, "runtime.js"), await result.outputs[0]!.text())
+  writeFileSync(join(tmp, "runtime.js"), bundled.text)
 
-  const run = Bun.spawnSync({
-    cmd: [binary],
-    cwd: tmp,
-    env: {
-      ...process.env,
-      PULSAR_APP: tmp,
-      PULSAR_DEBUG: "1",
-      QT_QPA_PLATFORM: "offscreen",
-      AUTO_QUIT_MS: "1500",
-      XDG_DATA_HOME: join(tmp, "data"),
-      XDG_CONFIG_HOME: join(tmp, "config"),
-      XDG_CACHE_HOME: join(tmp, "cache"),
-    },
-    stdout: "pipe",
-    stderr: "pipe",
+  const run = await runCommand([binary], tmp, {
+    ...process.env,
+    PULSAR_APP: tmp,
+    PULSAR_DEBUG: "1",
+    QT_QPA_PLATFORM: "offscreen",
+    AUTO_QUIT_MS: "1500",
+    XDG_DATA_HOME: join(tmp, "data"),
+    XDG_CONFIG_HOME: join(tmp, "config"),
+    XDG_CACHE_HOME: join(tmp, "cache"),
   })
 
-  const output = `${run.stdout.toString()}\n${run.stderr.toString()}`
+  const output = `${run.stdout}\n${run.stderr}`
 
   if (
     run.exitCode !== 0 ||

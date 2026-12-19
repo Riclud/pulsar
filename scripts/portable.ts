@@ -5,6 +5,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join, resolve } from "path"
 
+import { bundle } from "./lib/bundle.ts"
+import { runCommand } from "./lib/spawn.ts"
 import { linkNervRuntime } from "../cli/core.ts"
 
 linkNervRuntime()
@@ -12,41 +14,31 @@ linkNervRuntime()
 const root = resolve(import.meta.dir, "..")
 const qjs = process.env.QJS ?? "qjs"
 
-const which = Bun.spawnSync({ cmd: ["sh", "-c", `command -v ${qjs}`], stdio: ["ignore", "pipe", "ignore"] })
+const which = await runCommand(["sh", "-c", `command -v ${qjs}`], root)
 
 if (which.exitCode !== 0) {
   console.log(`portable: ${qjs} not found; skipping`)
   process.exit(0)
 }
 
-const config = {
-  entrypoints: [join(root, "tests", "portable", "run.ts")],
-  target: "browser",
-  format: "esm",
-  splitting: false,
-  write: false,
-} as unknown as Parameters<typeof Bun.build>[0]
+const bundled = await bundle({ entrypoint: join(root, "tests", "portable", "run.ts"), cwd: root })
 
-const result = await Bun.build(config)
-
-if (!result.success) {
-  for (const log of result.logs) console.error(log.message)
+if (!bundled.success) {
+  for (const log of bundled.logs) console.error(log)
   process.exit(1)
 }
 
 const tmp = mkdtempSync(join(tmpdir(), "pulsar-portable-"))
 
 try {
-  const bundle = join(tmp, "app.mjs")
+  const file = join(tmp, "app.mjs")
 
-  writeFileSync(bundle, await result.outputs[0]!.text())
+  writeFileSync(file, bundled.text)
 
-  const run = Bun.spawnSync({ cmd: [qjs, "--module", bundle], stdout: "pipe", stderr: "pipe" })
-  const stdout = run.stdout.toString()
-  const stderr = run.stderr.toString()
+  const run = await runCommand([qjs, "--module", file], root)
 
-  if (run.exitCode !== 0 || !stdout.includes("PORTABLE_RESULT true")) {
-    console.error(stderr || stdout)
+  if (run.exitCode !== 0 || !run.stdout.includes("PORTABLE_RESULT true")) {
+    console.error(run.stderr || run.stdout)
     console.error("portable: FAILED")
     process.exit(1)
   }

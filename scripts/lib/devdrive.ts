@@ -1,3 +1,5 @@
+import { serve } from "./serve.ts"
+
 /** A step of a scripted dev-channel session: `cmd` is sent to the host `at` milliseconds after it connects. */
 export type DriveStep = {
   at: number
@@ -56,7 +58,7 @@ export const startDrive = (steps: readonly DriveStep[]): DriveSession => {
     return Response.json({ commands: queue.splice(0) })
   }
 
-  const server = Bun.serve({
+  const server = serve({
     hostname: "127.0.0.1",
     port: 0,
     idleTimeout: 30,
@@ -82,9 +84,9 @@ export const startDrive = (steps: readonly DriveStep[]): DriveSession => {
   })
 
   return {
-    url: `http://127.0.0.1:${server.port}/`,
+    url: server.url,
     replies,
     push,
-    stop: () => void server.stop(true),
+    stop: server.stop,
   }
 }

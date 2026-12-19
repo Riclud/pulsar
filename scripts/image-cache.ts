@@ -3,17 +3,14 @@
 import { existsSync } from "fs"
 import { join, resolve } from "path"
 import { prebuilt } from "./lib/pool.ts"
+import { runCommand } from "./lib/spawn.ts"
 import { cmakeParallel } from "../cli/jobs.ts"
 
 const root = resolve(import.meta.dir, "..")
 const binary = join(root, "build", "bin", process.platform === "win32" ? "image-cache-test.exe" : "image-cache-test")
 
 if (!prebuilt()) {
-  Bun.spawnSync({
-    cmd: ["cmake", "--build", "build", "--target", "image-cache-test", ...cmakeParallel()],
-    cwd: root,
-    stdio: ["ignore", "ignore", "inherit"],
-  })
+  await runCommand(["cmake", "--build", "build", "--target", "image-cache-test", ...cmakeParallel()], root)
 }
 
 if (!existsSync(binary)) {
@@ -24,7 +21,7 @@ if (!existsSync(binary)) {
 let failed = false
 
 for (const args of [[], ["off"]]) {
-  const run = Bun.spawnSync({ cmd: [binary, ...args], cwd: root, stdout: "pipe", stderr: "pipe" })
+  const run = await runCommand([binary, ...args], root)
 
   console.log(`${run.stdout}${run.stderr}`)
 

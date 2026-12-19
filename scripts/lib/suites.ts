@@ -8,16 +8,19 @@ export type Suite = {
 }
 
 // Order is the old `bun run test` order; PULSAR_TEST_JOBS=1 keeps it.
+// Each suite runs under whichever engine started this driver.
+const engine = process.execPath
+
 export const suites = [
-  { name: "unit", cmd: ["bun", "test", "core", "cli"], native: false },
-  { name: "portable", cmd: ["bun", "scripts/portable.ts"], native: false },
-  { name: "embedded", cmd: ["bun", "scripts/embedded.ts"], native: true },
-  { name: "embedded-qml", cmd: ["bun", "scripts/embedded-qml.ts"], native: true },
-  { name: "regressions", cmd: ["bun", "scripts/embedded-regressions.ts"], native: true, slow: true },
-  { name: "error-overlay", cmd: ["bun", "scripts/error-overlay.ts"], native: true },
-  { name: "image-cache", cmd: ["bun", "scripts/image-cache.ts"], native: true },
-  { name: "layout", cmd: ["bun", "scripts/layout-snapshots.ts"], native: true },
-  { name: "smoke", cmd: ["bun", "scripts/smoke.ts"], native: true, slow: true },
+  { name: "unit", cmd: [engine, "test", "core", "cli"], native: false },
+  { name: "portable", cmd: [engine, "scripts/portable.ts"], native: false },
+  { name: "embedded", cmd: [engine, "scripts/embedded.ts"], native: true },
+  { name: "embedded-qml", cmd: [engine, "scripts/embedded-qml.ts"], native: true },
+  { name: "regressions", cmd: [engine, "scripts/embedded-regressions.ts"], native: true, slow: true },
+  { name: "error-overlay", cmd: [engine, "scripts/error-overlay.ts"], native: true },
+  { name: "image-cache", cmd: [engine, "scripts/image-cache.ts"], native: true },
+  { name: "layout", cmd: [engine, "scripts/layout-snapshots.ts"], native: true },
+  { name: "smoke", cmd: [engine, "scripts/smoke.ts"], native: true, slow: true },
 ] as const satisfies readonly Suite[]
 
 export type SuiteName = (typeof suites)[number]["name"]
